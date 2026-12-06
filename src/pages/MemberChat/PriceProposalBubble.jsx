@@ -65,7 +65,7 @@ const PriceProposalBubble = ({ metadata, isMine, contractId, contractOrderRef, c
             Review &amp; Protect →
           </Button>
         ) : (
-          checkoutUrl && status === "pending" && !isExpired && (
+          canCheckout && checkoutUrl && status === "pending" && !isExpired && (
             <Button
               href={checkoutUrl}
               target="_blank"

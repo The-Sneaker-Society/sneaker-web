@@ -105,4 +105,21 @@ describe("CancelContractModal deferred label costs", () => {
     expect(screen.queryByRole("button", { name: "Confirm Cancellation" })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Contact Support" })).toBeInTheDocument();
   });
+
+  it("still applies label cost deduction when hasInboundLabel is true even if inboundLabelUrl is redacted and no shipment IDs exist", () => {
+    renderModal({
+      open: true,
+      onClose: vi.fn(),
+      contract: {
+        ...baseContract,
+        inboundShipmentId: null,
+        inboundTransactionId: null,
+        inboundLabelUrl: null,
+        hasInboundLabel: true,
+      },
+    });
+
+    expect(screen.getByText("-$40.00 (non-refundable)")).toBeInTheDocument();
+    expect(screen.getByText("$207.31")).toBeInTheDocument();
+  });
 });

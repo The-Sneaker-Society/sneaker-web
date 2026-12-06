@@ -207,8 +207,8 @@ const Chat = ({
                 <ChangeOrderProposalBubble
                   metadata={message.metadata}
                   isMine={isMine}
-                  canCheckout={canCheckout}
-                  canPropose={canPropose}
+                  canCheckout={canCheckout && !isCanceled}
+                  canPropose={canPropose && !isCanceled}
                   onDeclineChangeOrder={declineChangeOrder}
                   onCancelChangeOrder={cancelChangeOrder}
                 />
@@ -244,7 +244,7 @@ const Chat = ({
                   isMine={isMine}
                   contractId={contractId}
                   contractOrderRef={contractOrderRef}
-                  canCheckout={canCheckout}
+                  canCheckout={canCheckout && !isCanceled}
                 />
               </Box>
             );

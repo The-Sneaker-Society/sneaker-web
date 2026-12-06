@@ -107,7 +107,11 @@ const UserContractPage = () => {
     contract.status === "READY_TO_SHIP" &&
     !isFrozen(contract);
   const usedLabel =
-    !!contract.inboundLabelUrl &&
+    Boolean(
+      contract.inboundLabelUrl ||
+        contract.hasInboundLabel ||
+        contract.inboundTracking?.trackingNumber
+    ) &&
     contract.status !== "READY_TO_SHIP" &&
     contract.status !== "CANCELED";
   const labelClickable = labelLive || usedLabel;
@@ -519,10 +523,10 @@ const UserContractPage = () => {
               ? "Contract Canceled"
               : isFrozen(contract)
               ? "Paused During Review"
+              : usedLabel
+              ? "See Tracking"
               : contract.inboundLabelUrl
-              ? usedLabel
-                ? "See Tracking"
-                : "Print Shipping Label"
+              ? "Print Shipping Label"
               : (needsInboundLabelPoll ? "Processing Label..." : "Label Unavailable")}
           </Button>
           {contract.status !== "CANCELED" && !contract.inboundLabelUrl && needsInboundLabelPoll && (

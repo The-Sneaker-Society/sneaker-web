@@ -105,4 +105,68 @@ describe("Chat canceled-order handling", () => {
       expect(baseProps.sendMessage).toHaveBeenCalledWith("On it!");
     });
   });
+
+  it("disables interactive proposal actions on pending PRICE_PROPOSAL and CHANGE_ORDER_PROPOSAL bubbles when canceled", () => {
+    const proposalMessages = [
+      {
+        id: "m_price_1",
+        senderId: "member-1",
+        content: "Price proposal",
+        type: "PRICE_PROPOSAL",
+        metadata: {
+          price: 200,
+          checkoutUrl: "https://checkout.stripe.com/pay/cs_1",
+          status: "pending",
+        },
+      },
+      {
+        id: "m_co_1",
+        senderId: "member-1",
+        content: "Change order",
+        type: "CHANGE_ORDER_PROPOSAL",
+        metadata: {
+          changeOrderId: "co_1",
+          changeOrderType: "UPSELL",
+          title: "Deep clean",
+          price: 45,
+          checkoutUrl: "https://checkout.stripe.com/pay/cs_co1",
+          status: "pending",
+        },
+      },
+    ];
+
+    const { rerender } = renderChat({
+      messages: proposalMessages,
+      contract: { id: "c1", status: "WORK_IN_PROGRESS" },
+      proposeChangeOrder: undefined,
+      canCheckout: true,
+      canPropose: true,
+    });
+
+    expect(screen.getByRole("button", { name: /Review & Protect/i })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Approve & Pay/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Decline" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Cancel Proposal" })).toBeInTheDocument();
+
+    rerender(
+      <ThemeProvider theme={testTheme}>
+        <MemoryRouter>
+          <Chat
+            {...baseProps}
+            proposeChangeOrder={undefined}
+            messages={proposalMessages}
+            contract={{ id: "c1", status: "CANCELED" }}
+            canCheckout={true}
+            canPropose={true}
+          />
+        </MemoryRouter>
+      </ThemeProvider>
+    );
+
+    expect(screen.queryByRole("button", { name: /Review & Protect/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Pay Now" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Approve & Pay/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Decline" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Cancel Proposal" })).not.toBeInTheDocument();
+  });
 });

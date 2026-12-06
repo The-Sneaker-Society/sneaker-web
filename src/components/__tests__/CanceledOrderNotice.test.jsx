@@ -23,7 +23,8 @@ const canceledContract = (overrides = {}) => ({
   orderRef: "SS-CANCEL-1",
   status: "CANCELED",
   paymentStatus: "unpaid",
-  refundedAmount: 0,
+  baseRefundedCents: 0,
+  timeline: [],
   ...overrides,
 });
 
@@ -68,9 +69,9 @@ describe("CanceledOrderNotice", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("explains the refund issued for paid cancellations", () => {
+  it("explains the refund issued for paid cancellations using baseRefundedCents", () => {
     renderNotice(
-      canceledContract({ paymentStatus: "paid", refundedAmount: 125 })
+      canceledContract({ paymentStatus: "unpaid", baseRefundedCents: 12500 })
     );
 
     expect(
@@ -80,6 +81,83 @@ describe("CanceledOrderNotice", () => {
     expect(
       screen.getAllByRole("link", { name: /contact support/i }).length
     ).toBeGreaterThan(0);
+  });
+
+  it("shows neutral restorer copy on paid cancellation without buyer payment-method refund wording", () => {
+    renderNotice(canceledContract({ paymentStatus: "paid" }), "member");
+
+    expect(
+      screen.getAllByText(/This order was canceled and will not be fulfilled/i)
+        .length
+    ).toBeGreaterThan(0);
+    expect(
+      screen.queryByText(/original payment method/i)
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: /find another restorer/i })
+    ).not.toBeInTheDocument();
+  });
+
+  it("treats LATE_PAYMENT_REFUNDED timeline entries as a refunded cancellation", () => {
+    renderNotice(
+      canceledContract({
+        paymentStatus: "unpaid",
+        baseRefundedCents: 0,
+        timeline: [{ event: "LATE_PAYMENT_REFUNDED" }],
+      })
+    );
+
+    expect(
+      screen.getAllByText(/refund has been issued to your original payment method/i)
+        .length
+    ).toBeGreaterThan(0);
+    expect(screen.queryByText(/no payment was charged/i)).not.toBeInTheDocument();
+  });
+
+  it("resets dismissal state when navigating to a different canceled contract without unmounting", async () => {
+    const first = canceledContract({ id: "c1", orderRef: "SS-NAV-1" });
+    const second = canceledContract({ id: "c2", orderRef: "SS-NAV-2" });
+
+    const { rerender } = renderNotice(first);
+    expect(screen.getByText("Order canceled")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Got it" }));
+
+    await waitFor(() =>
+      expect(screen.queryByText("Order canceled")).not.toBeInTheDocument()
+    );
+
+    rerender(
+      <ThemeProvider theme={testTheme}>
+        <CanceledOrderNotice contract={second} role="client" />
+      </ThemeProvider>
+    );
+
+    expect(screen.getByText("Order canceled")).toBeInTheDocument();
+  });
+
+  it("keeps copy strictly free of dispute, ban, suspend, fraud, or misconduct wording across all branches", () => {
+    const cases = [
+      { contract: canceledContract(), role: "client" },
+      { contract: canceledContract({ paymentStatus: "paid" }), role: "client" },
+      {
+        contract: canceledContract({
+          timeline: [{ event: "LATE_PAYMENT_REFUNDED" }],
+        }),
+        role: "client",
+      },
+      { contract: canceledContract(), role: "member" },
+      { contract: canceledContract({ paymentStatus: "paid" }), role: "member" },
+    ];
+
+    for (const { contract, role } of cases) {
+      const { unmount } = renderNotice(contract, role);
+      expect(
+        screen.queryByText(
+          /dispute|fraud|misconduct|\bban(ned|s)?\b|\bsuspend(ed|ing|s)?\b/i
+        )
+      ).not.toBeInTheDocument();
+      unmount();
+    }
   });
 
   it("opens the one-time modal and marks it seen in sessionStorage", async () => {

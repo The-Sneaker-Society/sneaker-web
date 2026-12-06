@@ -15,10 +15,21 @@ import { FiMail } from "react-icons/fi";
 const SUPPORT_EMAIL = "support@thesneakersociety.com";
 
 const copyFor = (contract, role) => {
+  const hasLateRefund = (contract?.timeline || []).some(
+    (t) => t?.event === "LATE_PAYMENT_REFUNDED"
+  );
   const paid =
-    contract?.paymentStatus === "paid" || Number(contract?.refundedAmount) > 0;
+    contract?.paymentStatus === "paid" ||
+    Number(contract?.baseRefundedCents) > 0 ||
+    hasLateRefund;
 
   if (paid) {
+    if (role === "member") {
+      return {
+        paid: true,
+        body: "This order was canceled and will not be fulfilled. If you have any questions, our team is here to help.",
+      };
+    }
     return {
       paid: true,
       body: "This order was canceled. Any applicable refund has been issued to your original payment method. Refunds can take a few business days to appear depending on your bank.",
@@ -48,7 +59,7 @@ export default function CanceledOrderNotice({ contract, role }) {
   const key = contract
     ? `canceled_modal_seen_${contract.orderRef || contract.id}`
     : null;
-  const [dismissed, setDismissed] = useState(false);
+  const [dismissedKey, setDismissedKey] = useState(null);
   const seen = (() => {
     try {
       return !!key && !!sessionStorage.getItem(key);
@@ -56,7 +67,8 @@ export default function CanceledOrderNotice({ contract, role }) {
       return false;
     }
   })();
-  const open = !!key && contract?.status === "CANCELED" && !seen && !dismissed;
+  const open =
+    !!key && contract?.status === "CANCELED" && !seen && dismissedKey !== key;
 
   if (!contract || contract.status !== "CANCELED") return null;
 
@@ -69,7 +81,7 @@ export default function CanceledOrderNotice({ contract, role }) {
     } catch {
       // storage unavailable — modal simply shows again next visit
     }
-    setDismissed(true);
+    setDismissedKey(key);
   };
 
   const supportButton = (
