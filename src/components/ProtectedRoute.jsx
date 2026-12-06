@@ -4,7 +4,7 @@ import { useUser } from "@clerk/clerk-react";
 import { useQuery } from "@apollo/client";
 import { LoadingCircle } from "./LoadingCircle";
 import { Alert, Box, Button, Paper, Typography } from "@mui/material";
-import { MY_ACCOUNT_STATUS } from "../pages/Suspended/graphql";
+import { MY_BAN_STATUS } from "../pages/Suspended/graphql";
 
 export const ProtectedRoute = ({
   redirectPath = "/login",
@@ -28,7 +28,7 @@ export const ProtectedRoute = ({
     loading: accountStatusLoading,
     error: accountStatusError,
     refetch: refetchAccountStatus,
-  } = useQuery(MY_ACCOUNT_STATUS, {
+  } = useQuery(MY_BAN_STATUS, {
     skip: !shouldCheckBan,
     fetchPolicy: "network-only",
     notifyOnNetworkStatusChange: true,
