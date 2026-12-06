@@ -3,7 +3,7 @@ import { Navigate } from "react-router-dom";
 import { useUser } from "@clerk/clerk-react";
 import { useQuery } from "@apollo/client";
 import { LoadingCircle } from "./LoadingCircle";
-import { Box } from "@mui/material";
+import { Alert, Box, Button, Paper, Typography } from "@mui/material";
 import { MY_ACCOUNT_STATUS } from "../pages/Suspended/graphql";
 
 export const ProtectedRoute = ({
@@ -23,14 +23,16 @@ export const ProtectedRoute = ({
     isLoaded && isSignedIn && userRole !== "admin" && !allowBanned
   );
 
-  const { data: accountStatusData, loading: accountStatusLoading } = useQuery(
-    MY_ACCOUNT_STATUS,
-    {
-      skip: !shouldCheckBan,
-      fetchPolicy: "network-only",
-      errorPolicy: "ignore",
-    }
-  );
+  const {
+    data: accountStatusData,
+    loading: accountStatusLoading,
+    error: accountStatusError,
+    refetch: refetchAccountStatus,
+  } = useQuery(MY_ACCOUNT_STATUS, {
+    skip: !shouldCheckBan,
+    fetchPolicy: "network-only",
+    notifyOnNetworkStatusChange: true,
+  });
 
   if (!isLoaded) {
     return (
@@ -48,6 +50,45 @@ export const ProtectedRoute = ({
     return (
       <Box sx={{ width: "100%", height: "100vh", display: "flex" }}>
         <LoadingCircle />
+      </Box>
+    );
+  }
+
+  // Fail closed: never let an unverifiable or missing account status fall
+  // through to protected content (even if stale cache data exists).
+  if (shouldCheckBan && (accountStatusError || !accountStatusData?.myAccountStatus)) {
+    return (
+      <Box
+        sx={{
+          minHeight: "100vh",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          px: 2,
+          py: 4,
+        }}
+      >
+        <Paper
+          variant="outlined"
+          sx={{ p: { xs: 3, sm: 4 }, width: "100%", maxWidth: 480, borderRadius: 3 }}
+        >
+          <Alert severity="error" sx={{ mb: 2, borderRadius: 2 }}>
+            We couldn't verify your account status right now.
+          </Alert>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+            For your security, access is paused until your account status can be verified.
+            Please check your connection and try again.
+          </Typography>
+          <Button
+            variant="contained"
+            onClick={() => {
+              Promise.resolve(refetchAccountStatus()).catch(() => {});
+            }}
+            sx={{ textTransform: "none", fontWeight: 700 }}
+          >
+            Retry
+          </Button>
+        </Paper>
       </Box>
     );
   }

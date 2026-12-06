@@ -27,8 +27,18 @@ export default function UnderReviewModal({ contract, role }) {
     setOpen(false);
   };
 
-  const dispute = (contract.timeline ?? []).find((t) => t?.event === "DISPUTE_OPENED");
+  const dispute = [...(contract.timeline ?? [])]
+    .reverse()
+    .find((t) => t?.event === "DISPUTE_OPENED");
   const isMember = role === "member";
+
+  // Backend sanitizes internal admin dispute/ban memos out of the public
+  // timeline, so the flagged reason may be absent, null, blank, or a generic
+  // placeholder. Only show it when there is real public content; otherwise
+  // fall back to neutral copy.
+  const rawReason = dispute?.reason != null ? String(dispute.reason).trim() : "";
+  const publicReason = rawReason === "Dispute opened for review" ? "" : rawReason;
+  const hasPublicReason = publicReason.length > 0;
 
   return (
     <Dialog open={open} onClose={dismiss} maxWidth="xs" fullWidth>
@@ -57,9 +67,14 @@ export default function UnderReviewModal({ contract, role }) {
               : "Once the review closes, you'll see the outcome here with next steps."}
           </Typography>
         </Box>
-        {dispute?.reason && (
+        {hasPublicReason ? (
           <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
-            Flagged reason: “{dispute.reason}”
+            Flagged reason: “{publicReason}”
+          </Typography>
+        ) : (
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
+            This order is currently under review by Sneaker Society Support. Your funds remain
+            protected in escrow while we review the order.
           </Typography>
         )}
       </DialogContent>
