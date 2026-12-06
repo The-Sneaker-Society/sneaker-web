@@ -104,4 +104,74 @@ describe("ProtectedRoute ban containment", () => {
 
     expect(refetch).toHaveBeenCalledTimes(1);
   });
+
+  it("fails closed when error occurs alongside stale cached data", () => {
+    useQuery.mockReturnValue({
+      data: { myAccountStatus: { isBanned: false } },
+      loading: false,
+      error: new Error("refresh failed"),
+      refetch: vi.fn(),
+    });
+
+    renderRoute();
+
+    expect(screen.queryByText("Protected Content")).not.toBeInTheDocument();
+    expect(
+      screen.getByText(/couldn't verify your account status/i)
+    ).toBeInTheDocument();
+  });
+
+  it("fails closed when loading finishes with missing myAccountStatus data", () => {
+    useQuery.mockReturnValue({
+      data: undefined,
+      loading: false,
+      error: undefined,
+      refetch: vi.fn(),
+    });
+
+    renderRoute();
+
+    expect(screen.queryByText("Protected Content")).not.toBeInTheDocument();
+    expect(
+      screen.getByText(/couldn't verify your account status/i)
+    ).toBeInTheDocument();
+  });
+
+  it("handles a rejected Retry refetch without an unhandled promise rejection", async () => {
+    const refetch = vi.fn().mockRejectedValue(new Error("still down"));
+    useQuery.mockReturnValue({
+      data: undefined,
+      loading: false,
+      error: new Error("network down"),
+      refetch,
+    });
+
+    renderRoute();
+    fireEvent.click(screen.getByRole("button", { name: /retry/i }));
+    await Promise.resolve();
+
+    expect(refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("skips MY_ACCOUNT_STATUS and renders children for admins", () => {
+    useUser.mockReturnValue({
+      isLoaded: true,
+      isSignedIn: true,
+      user: { publicMetadata: { role: "admin" }, unsafeMetadata: {} },
+    });
+    useQuery.mockReturnValue({
+      data: undefined,
+      loading: false,
+      error: undefined,
+      refetch: vi.fn(),
+    });
+
+    renderRoute();
+
+    expect(useQuery).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ skip: true })
+    );
+    expect(screen.getByText("Protected Content")).toBeInTheDocument();
+  });
 });

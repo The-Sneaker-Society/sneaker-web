@@ -31,6 +31,7 @@ export const ProtectedRoute = ({
   } = useQuery(MY_ACCOUNT_STATUS, {
     skip: !shouldCheckBan,
     fetchPolicy: "network-only",
+    notifyOnNetworkStatusChange: true,
   });
 
   if (!isLoaded) {
@@ -53,10 +54,9 @@ export const ProtectedRoute = ({
     );
   }
 
-  // Fail closed: never let an unverifiable account status fall through to
-  // protected content. If we asked for status and got neither data nor a
-  // usable result, pause access and offer a retry instead of rendering children.
-  if (shouldCheckBan && accountStatusError && !accountStatusData) {
+  // Fail closed: never let an unverifiable or missing account status fall
+  // through to protected content (even if stale cache data exists).
+  if (shouldCheckBan && (accountStatusError || !accountStatusData?.myAccountStatus)) {
     return (
       <Box
         sx={{
@@ -81,7 +81,9 @@ export const ProtectedRoute = ({
           </Typography>
           <Button
             variant="contained"
-            onClick={() => refetchAccountStatus()}
+            onClick={() => {
+              Promise.resolve(refetchAccountStatus()).catch(() => {});
+            }}
             sx={{ textTransform: "none", fontWeight: 700 }}
           >
             Retry

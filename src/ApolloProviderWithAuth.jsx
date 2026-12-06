@@ -1,4 +1,4 @@
-import React, { useRef, useMemo } from "react";
+import React, { useEffect, useRef, useMemo } from "react";
 import {
   ApolloProvider,
   ApolloClient,
@@ -16,17 +16,11 @@ const httpLink = createHttpLink({
   uri: `${import.meta.env.VITE_API_URL}/graphql`,
 });
 
-const wsLink = new GraphQLWsLink(
-  createClient({
-    url: `${import.meta.env.VITE_WS_URL}/subscriptions`,
-  })
-);
-
 const ApolloProviderWithAuth = ({ children }) => {
-  const { getToken } = useAuth();
+  const { getToken, isSignedIn } = useAuth();
 
-  // Keep a ref to getToken so the authLink always calls the latest version
-  // without needing to recreate the client on every Clerk token refresh.
+  // Keep a ref to getToken so authLink and wsClient connectionParams always
+  // call the latest version without recreating the client on token refresh.
   const getTokenRef = useRef(getToken);
   getTokenRef.current = getToken;
 
@@ -34,7 +28,7 @@ const ApolloProviderWithAuth = ({ children }) => {
   // Clerk refreshes its token in the background) replaces the ApolloProvider
   // value, wipes the InMemoryCache, and re-mounts the entire subtree —
   // which looks like a full page reload to the user.
-  const client = useMemo(() => {
+  const { client, wsClient } = useMemo(() => {
     const authLink = setContext(async (_, { headers }) => {
       const token = await getTokenRef.current();
       return {
@@ -44,6 +38,16 @@ const ApolloProviderWithAuth = ({ children }) => {
         },
       };
     });
+
+    const wsClientInstance = createClient({
+      url: `${import.meta.env.VITE_WS_URL}/subscriptions`,
+      lazy: true,
+      connectionParams: async () => {
+        const token = await getTokenRef.current();
+        return token ? { Authorization: `Bearer ${token}` } : {};
+      },
+    });
+    const wsLink = new GraphQLWsLink(wsClientInstance);
 
     const splitLink = split(
       ({ query }) => {
@@ -57,11 +61,30 @@ const ApolloProviderWithAuth = ({ children }) => {
       authLink.concat(httpLink)
     );
 
-    return new ApolloClient({
-      link: splitLink,
-      cache: new InMemoryCache(),
-    });
+    return {
+      client: new ApolloClient({
+        link: splitLink,
+        cache: new InMemoryCache(),
+      }),
+      wsClient: wsClientInstance,
+    };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Drop any authenticated socket on sign-out or unmount so the next session
+  // reconnects with fresh connectionParams. Use terminate() rather than
+  // dispose() so React StrictMode's simulated unmount doesn't permanently
+  // poison the memoized client.
+  useEffect(() => {
+    if (isSignedIn === false) {
+      wsClient.terminate();
+    }
+  }, [isSignedIn, wsClient]);
+
+  useEffect(() => {
+    return () => {
+      wsClient.terminate();
+    };
+  }, [wsClient]);
 
   return <ApolloProvider client={client}>{children}</ApolloProvider>;
 };

@@ -27,13 +27,17 @@ export default function UnderReviewModal({ contract, role }) {
     setOpen(false);
   };
 
-  const dispute = (contract.timeline ?? []).find((t) => t?.event === "DISPUTE_OPENED");
+  const dispute = [...(contract.timeline ?? [])]
+    .reverse()
+    .find((t) => t?.event === "DISPUTE_OPENED");
   const isMember = role === "member";
 
   // Backend sanitizes internal admin dispute/ban memos out of the public
-  // timeline, so the flagged reason may be absent, null, or blank. Only show
-  // it when there is real content; otherwise fall back to neutral copy.
-  const publicReason = dispute?.reason != null ? String(dispute.reason).trim() : "";
+  // timeline, so the flagged reason may be absent, null, blank, or a generic
+  // placeholder. Only show it when there is real public content; otherwise
+  // fall back to neutral copy.
+  const rawReason = dispute?.reason != null ? String(dispute.reason).trim() : "";
+  const publicReason = rawReason === "Dispute opened for review" ? "" : rawReason;
   const hasPublicReason = publicReason.length > 0;
 
   return (
