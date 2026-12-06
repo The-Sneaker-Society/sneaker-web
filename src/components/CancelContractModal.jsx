@@ -63,6 +63,7 @@ export default function CancelContractModal({
     contract.inboundShipmentId ||
     contract.inboundTransactionId ||
     contract.inboundLabelUrl ||
+    contract.hasInboundLabel ||
     contract.outboundShipmentId ||
     contract.outboundTransactionId ||
     contract.outboundLabelUrl

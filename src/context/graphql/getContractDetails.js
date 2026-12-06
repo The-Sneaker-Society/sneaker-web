@@ -104,6 +104,7 @@ export const CONTRACT_FULL_FIELDS = gql`
     inboundShipmentId
     inboundTransactionId
     inboundLabelUrl
+    hasInboundLabel
     outboundShipmentId
     outboundTransactionId
     outboundLabelUrl

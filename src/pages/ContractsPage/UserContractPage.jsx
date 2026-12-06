@@ -17,6 +17,7 @@ import UnderReviewModal from "../../components/UnderReviewModal";
 import CompletedModal from "../../components/CompletedModal";
 import DeliveredReviewActions from "../../components/DeliveredReviewActions";
 import ChangeOrdersSummaryCard from "../../components/ChangeOrdersSummaryCard";
+import CanceledOrderNotice from "../../components/CanceledOrderNotice";
 
 const money = (n) =>
   `$${(Number(n) || 0).toLocaleString("en-US", {
@@ -50,11 +51,10 @@ const UserContractPage = () => {
   const contractPreview = data?.contractById;
   const needsInboundLabelPoll =
     !!contractPreview &&
-    (contractPreview.paymentStatus === "paid" ||
-      !["PENDING_REVIEW", "PRICE_PROPOSED", "AWAITING_PAYMENT", "CANCELED"].includes(
-        contractPreview.status
-      )) &&
-    !contractPreview.inboundLabelUrl;
+    contractPreview.status === "READY_TO_SHIP" &&
+    contractPreview.paymentStatus === "paid" &&
+    !contractPreview.inboundLabelUrl &&
+    !contractPreview.hasInboundLabel;
   const needsOutboundLabelPoll =
     !!contractPreview &&
     ["READY_FOR_RETURN", "RETURN_SHIPPED", "DELIVERED_TO_USER", "AWAITING_RETURN_FOR_REFUND"].includes(
@@ -107,7 +107,11 @@ const UserContractPage = () => {
     contract.status === "READY_TO_SHIP" &&
     !isFrozen(contract);
   const usedLabel =
-    !!contract.inboundLabelUrl &&
+    Boolean(
+      contract.inboundLabelUrl ||
+        contract.hasInboundLabel ||
+        contract.inboundTracking?.trackingNumber
+    ) &&
     contract.status !== "READY_TO_SHIP" &&
     contract.status !== "CANCELED";
   const labelClickable = labelLive || usedLabel;
@@ -144,11 +148,7 @@ const UserContractPage = () => {
 
   const leftContent = (
     <Box>
-      {contract.status === "CANCELED" && (
-        <Alert severity="info" sx={{ mb: 3, borderRadius: 2 }}>
-          This contract has been canceled.
-        </Alert>
-      )}
+      <CanceledOrderNotice contract={contract} role="client" />
       {isFrozen(contract) && <FreezeBanner role="client" />}
       {isFrozen(contract) && <UnderReviewModal contract={contract} role="client" />}
       {contract.status === "COMPLETED" && <CompletedModal contract={contract} role="client" />}
@@ -523,10 +523,10 @@ const UserContractPage = () => {
               ? "Contract Canceled"
               : isFrozen(contract)
               ? "Paused During Review"
+              : usedLabel
+              ? "See Tracking"
               : contract.inboundLabelUrl
-              ? usedLabel
-                ? "See Tracking"
-                : "Print Shipping Label"
+              ? "Print Shipping Label"
               : (needsInboundLabelPoll ? "Processing Label..." : "Label Unavailable")}
           </Button>
           {contract.status !== "CANCELED" && !contract.inboundLabelUrl && needsInboundLabelPoll && (

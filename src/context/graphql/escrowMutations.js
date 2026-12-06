@@ -58,6 +58,12 @@ export const RETRY_OUTBOUND_LABEL = gql`
   }
 `;
 
+export const ACCESS_INBOUND_LABEL = gql`
+  mutation AccessInboundLabel($contractId: ID!) {
+    accessInboundLabel(contractId: $contractId)
+  }
+`;
+
 export {
   CHANGE_ORDER_FIELDS,
   PROPOSE_CHANGE_ORDER,
