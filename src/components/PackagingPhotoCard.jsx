@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Box, Typography, Button, Card, CardMedia, Alert, CircularProgress, Dialog, DialogTitle, DialogContent, DialogActions, Stepper, Step, StepLabel } from "@mui/material";
 import { useMutation } from "@apollo/client";
-import { UPLOAD_PACKAGING_PHOTOS, UPLOAD_RETURN_PACKAGING_PHOTOS } from "../context/graphql/escrowMutations";
+import { UPLOAD_PACKAGING_PHOTOS, UPLOAD_RETURN_PACKAGING_PHOTOS, ACCESS_INBOUND_LABEL } from "../context/graphql/escrowMutations";
 import { GET_CONTRACT_BY_ORDER_REF } from "../context/graphql/getContractDetails";
 import { useImageUploader } from "../hooks/useImageUploader";
 
@@ -41,6 +41,8 @@ export default function PackagingPhotoCard({ contract, open, onClose, mode = "ou
       ? [{ query: GET_CONTRACT_BY_ORDER_REF, variables: { orderRef: contract.orderRef } }]
       : [],
   });
+  const [accessInboundLabel, { loading: openingLabel }] = useMutation(ACCESS_INBOUND_LABEL);
+  const [labelError, setLabelError] = useState(null);
 
   if (!contract || contract.status !== cfg.gateStatus) return null;
 
@@ -50,6 +52,7 @@ export default function PackagingPhotoCard({ contract, open, onClose, mode = "ou
   const close = () => {
     setStep(0);
     setErrorMsg(null);
+    setLabelError(null);
     onClose?.();
   };
 
@@ -74,6 +77,29 @@ export default function PackagingPhotoCard({ contract, open, onClose, mode = "ou
   };
 
   const labelUrl = mode === "return" ? contract.outboundLabelUrl : contract.inboundLabelUrl;
+  const canOpenLabel = mode === "return" ? !!labelUrl : !!contract?.id;
+
+  const openLabel = async () => {
+    setLabelError(null);
+
+    if (mode === "return") {
+      if (labelUrl) window.open(labelUrl, "_blank", "noopener");
+      return;
+    }
+
+    try {
+      const { data } = await accessInboundLabel({
+        variables: { contractId: contract.id },
+      });
+      const url = data?.accessInboundLabel;
+      if (!url) throw new Error("No label URL returned.");
+      window.open(url, "_blank", "noopener");
+    } catch (err) {
+      setLabelError(
+        "We couldn't open the shipping label. The order may have been canceled or paused — please contact support if this continues."
+      );
+    }
+  };
 
   return (
     <Dialog open={!!open} onClose={close} maxWidth="sm" fullWidth>
@@ -93,14 +119,19 @@ export default function PackagingPhotoCard({ contract, open, onClose, mode = "ou
               Print your {mode === "return" ? "return" : "inbound"} shipping label and stick it on the outside of the box.
               Photos of the <strong>labeled</strong> box are the ones that count as evidence.
             </Typography>
+            {labelError && (
+              <Alert severity="error" sx={{ mb: 1.5, borderRadius: 2 }}>
+                {labelError}
+              </Alert>
+            )}
             <Button
               variant="contained"
               fullWidth
-              disabled={!labelUrl}
-              onClick={() => labelUrl && window.open(labelUrl, "_blank", "noopener")}
+              disabled={!canOpenLabel || openingLabel}
+              onClick={openLabel}
               sx={{ bgcolor: "#FFD100", color: "#000", fontWeight: 700, textTransform: "none", "&:hover": { bgcolor: "#E6BC00" } }}
             >
-              Open printable label
+              {openingLabel ? <CircularProgress size={18} sx={{ color: "#000" }} /> : "Open printable label"}
             </Button>
           </Box>
         )}

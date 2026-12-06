@@ -40,6 +40,7 @@ import ReportIssueEntry, { FreezeBanner, isFrozen } from "../../components/FlagI
 import UnderReviewModal from "../../components/UnderReviewModal";
 import CompletedModal from "../../components/CompletedModal";
 import ChangeOrdersSummaryCard, { isLivePendingChangeOrder } from "../../components/ChangeOrdersSummaryCard";
+import CanceledOrderNotice from "../../components/CanceledOrderNotice";
 import ProposeChangeOrderModal from "../../components/ProposeChangeOrderModal";
 
 const INITIATE_CONTRACT_CHAT = gql`
@@ -549,11 +550,7 @@ const ContractReviewSummary = () => {
       <EarningsSummary contract={contract} />
       {contract.status === "COMPLETED" && <CompletedModal contract={contract} role="member" />}
 
-      {contract.status === "CANCELED" && (
-        <Alert severity="info" sx={{ mb: 3, borderRadius: 2 }}>
-          This contract has been canceled.
-        </Alert>
-      )}
+      <CanceledOrderNotice contract={contract} role="member" />
       {isFrozen(contract) && <FreezeBanner role="member" />}
       {isFrozen(contract) && <UnderReviewModal contract={contract} role="member" />}
       <DeliveredPayoutCard contract={contract} />

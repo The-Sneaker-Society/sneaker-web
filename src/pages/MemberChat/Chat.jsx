@@ -10,6 +10,7 @@ import {
   Button,
   Collapse,
   Tooltip,
+  Alert,
 } from "@mui/material";
 import { FiSend, FiArrowLeft, FiDollarSign, FiX, FiPlusCircle } from "react-icons/fi";
 import { format } from "date-fns";
@@ -116,8 +117,11 @@ const Chat = ({
     (m) => m.type === "PRICE_PROPOSAL" && m.metadata?.status === "pending"
   );
 
+  const isCanceled = contract?.status === "CANCELED";
+
   const canProposeChangeOrder = Boolean(
-    canPropose &&
+    !isCanceled &&
+      canPropose &&
       proposeChangeOrder &&
       contract &&
       ["ARRIVED_AT_MEMBER", "WORK_IN_PROGRESS"].includes(contract.status)
@@ -161,6 +165,15 @@ const Chat = ({
           </Typography>
         </Box>
       </Box>
+
+      {isCanceled && (
+        <Box sx={{ px: 2.5, pt: 2 }}>
+          <Alert severity="info" sx={{ borderRadius: 2 }}>
+            This order has been canceled. Messaging is closed — please reach out to
+            support@thesneakersociety.com if you have any questions.
+          </Alert>
+        </Box>
+      )}
 
       <Box sx={{ flex: 1, overflowY: "auto", px: 2.5, py: 2, display: "flex", flexDirection: "column", gap: 1.25 }}>
         {messages.map((message) => {
@@ -286,6 +299,13 @@ const Chat = ({
         <div ref={messageEndRef} />
       </Box>
 
+      {isCanceled ? (
+        <Box sx={{ px: 2.5, py: 2, borderTop: 1, borderColor: "divider", bgcolor: "background.paper" }}>
+          <Typography variant="body2" color="text.secondary">
+            Messaging is closed for this order.
+          </Typography>
+        </Box>
+      ) : (
       <Box sx={{ px: 2.5, py: 2, borderTop: 1, borderColor: "divider", bgcolor: "background.paper" }}>
         {canProposeChangeOrder && (
           <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1.25, flexWrap: "wrap" }}>
@@ -411,6 +431,7 @@ const Chat = ({
           </Button>
           )}
           <IconButton
+            aria-label="Send message"
             onClick={handleSend}
             disabled={!newMessage.trim() || isSending}
             sx={{
@@ -427,8 +448,9 @@ const Chat = ({
           </IconButton>
         </Box>
       </Box>
+      )}
 
-      {canPropose && (
+      {canPropose && !isCanceled && (
       <PricePreviewModal
         open={showPreviewModal}
         price={pendingPrice}
