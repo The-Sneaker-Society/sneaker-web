@@ -30,6 +30,7 @@ const GET_PUBLIC_MEMBER = gql`
       lastName
       businessName
       contractsDisabled
+      isActive
     }
   }
 `;
@@ -372,7 +373,11 @@ export const ContractForm = ({ isPreview = false, memberId: memberIdProp }) => {
         </Box>
       );
     }
-    if (member?.contractsDisabled) return <NotAcceptingContracts />;
+    // Banned members are surfaced by the backend as contractsDisabled, but we
+    // also defensively block inactive members if isActive is ever present.
+    if (member?.contractsDisabled || member?.isActive === false) {
+      return <NotAcceptingContracts />;
+    }
   }
 
   if (showIntro) {
