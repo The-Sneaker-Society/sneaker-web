@@ -23,6 +23,7 @@ import MySociety from "./pages/Dashboard/Discover";
 import RoleAuthShell from "./components/RoleAuthShell";
 import SuspendedAccountPage from "./pages/Suspended/SuspendedAccountPage";
 import UserDisputeViewPage from "./pages/Suspended/UserDisputeViewPage";
+import WindDownOrderPage from "./pages/Suspended/WindDownOrderPage";
 
 const darkTheme = getDarkTheme();
 
@@ -122,6 +123,14 @@ function App() {
                 element={
                   <ProtectedRoute allowBanned>
                     <UserDisputeViewPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/wind-down/:orderRef"
+                element={
+                  <ProtectedRoute allowBanned>
+                    <WindDownOrderPage />
                   </ProtectedRoute>
                 }
               />
