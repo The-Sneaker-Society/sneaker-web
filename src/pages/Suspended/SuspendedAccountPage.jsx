@@ -47,9 +47,12 @@ const formatRole = (role) => {
   return role;
 };
 
-const getReturnStatusChip = (contract) => {
-  if (contract.returnMarkedShipped) {
+const getReturnStatusChip = (contract, isMember) => {
+  if (contract.returnMarkedShipped && contract.status !== "RETURN_SHIPPED") {
     return { label: "Return Shipped", color: "#06B6D4" };
+  }
+  if (!isMember) {
+    return null;
   }
   if (contract.outboundLabelStatus === "FAILED") {
     return { label: "Return Label Failed", color: "#EF4444" };
@@ -103,15 +106,60 @@ const SuspendedAccountPage = () => {
     return <Navigate to="/dashboard" replace />;
   }
 
-  const disputes = accountStatus?.disputes || [];
-  const inFlightContracts = accountStatus?.inFlightContracts || [];
-  const isPhaseA = inFlightContracts.length > 0;
-  const suspendedAtFormatted = formatDate(accountStatus?.suspendedAt);
-  const roleLabel = formatRole(accountStatus?.role);
-
   const handleSignOut = () => {
     signOut({ redirectUrl: "/" });
   };
+
+  if (error && !accountStatus) {
+    return (
+      <Box
+        sx={{
+          minHeight: "100vh",
+          py: { xs: 4, sm: 6 },
+          px: { xs: 2, sm: 3 },
+          display: "flex",
+          justifyContent: "center",
+          alignItems: "center",
+        }}
+      >
+        <Paper
+          variant="outlined"
+          sx={{ p: { xs: 3, sm: 4 }, width: "100%", maxWidth: 520, borderRadius: 3 }}
+        >
+          <Alert severity="error" sx={{ mb: 2.5, borderRadius: 2 }}>
+            Unable to load account status: {error.message}
+          </Alert>
+          <Box sx={{ display: "flex", gap: 1.5, flexWrap: "wrap" }}>
+            <Button
+              variant="contained"
+              onClick={() => {
+                Promise.resolve(refetch()).catch(() => {});
+              }}
+              sx={{ textTransform: "none", fontWeight: 700 }}
+            >
+              Retry
+            </Button>
+            <Button
+              variant="outlined"
+              color="inherit"
+              startIcon={<FiLogOut />}
+              onClick={handleSignOut}
+              sx={{ textTransform: "none", fontWeight: 700 }}
+            >
+              Sign Out
+            </Button>
+          </Box>
+        </Paper>
+      </Box>
+    );
+  }
+
+  const disputes = accountStatus?.disputes || [];
+  const inFlightContracts = accountStatus?.inFlightContracts || [];
+  const isPhaseA = inFlightContracts.length > 0;
+  const isMember = String(accountStatus?.role || "").toLowerCase() === "member";
+  const suspendedAtFormatted = formatDate(accountStatus?.suspendedAt);
+  const roleLabel = formatRole(accountStatus?.role);
 
   return (
     <Box
@@ -130,7 +178,13 @@ const SuspendedAccountPage = () => {
             severity="error"
             sx={{ mb: 3, borderRadius: 2 }}
             action={
-              <Button color="inherit" size="small" onClick={() => refetch()}>
+              <Button
+                color="inherit"
+                size="small"
+                onClick={() => {
+                  Promise.resolve(refetch()).catch(() => {});
+                }}
+              >
                 Retry
               </Button>
             }
@@ -301,7 +355,7 @@ const SuspendedAccountPage = () => {
                   label: String(contract.status || "Unknown").replace(/_/g, " "),
                   color: "#6B7280",
                 };
-                const returnChip = getReturnStatusChip(contract);
+                const returnChip = getReturnStatusChip(contract, isMember);
                 const targetRef = contract.orderRef || contract.id;
                 const shoeTitle =
                   [contract.shoeBrand, contract.shoeModel].filter(Boolean).join(" ") ||

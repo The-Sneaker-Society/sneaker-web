@@ -154,7 +154,7 @@ describe("WindDownOrderPage", () => {
     expect(openSpy).toHaveBeenCalledWith(
       "https://label.test/return.pdf",
       "_blank",
-      "noopener"
+      "noopener,noreferrer"
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Retry Return Label" }));
@@ -244,5 +244,157 @@ describe("WindDownOrderPage", () => {
     expect(screen.getByText("Hello from the restorer.")).toBeInTheDocument();
     expect(screen.getByText("Order Timeline")).toBeInTheDocument();
     expect(screen.getByText("Contract Created")).toBeInTheDocument();
+  });
+
+  it("handles loading, error+Retry, not-found, and Back to Account Status navigation", () => {
+    useQuery.mockReturnValueOnce({
+      data: undefined,
+      loading: true,
+      error: undefined,
+      refetch: refetchMock,
+    });
+    const { rerender } = renderPage();
+    expect(screen.getByRole("progressbar")).toBeInTheDocument();
+
+    const failRefetch = vi.fn().mockRejectedValue(new Error("boom"));
+    useQuery.mockReturnValue({
+      data: undefined,
+      loading: false,
+      error: new Error("Server unreachable"),
+      refetch: failRefetch,
+    });
+    rerender(
+      <ThemeProvider theme={testTheme}>
+        <MemoryRouter initialEntries={["/wind-down/SS-WD-1"]}>
+          <Routes>
+            <Route path="/wind-down/:orderRef" element={<WindDownOrderPage />} />
+            <Route path="/suspended" element={<div>Account Status Page</div>} />
+          </Routes>
+        </MemoryRouter>
+      </ThemeProvider>
+    );
+    expect(screen.getByText(/Server unreachable/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(failRefetch).toHaveBeenCalledTimes(1);
+
+    mockContract(null);
+    rerender(
+      <ThemeProvider theme={testTheme}>
+        <MemoryRouter initialEntries={["/wind-down/SS-WD-1"]}>
+          <Routes>
+            <Route path="/wind-down/:orderRef" element={<WindDownOrderPage />} />
+            <Route path="/suspended" element={<div>Account Status Page</div>} />
+          </Routes>
+        </MemoryRouter>
+      </ThemeProvider>
+    );
+    expect(
+      screen.getByText("Unable to find this wind-down order record.")
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Back to Account Status" }));
+    expect(screen.getByText("Account Status Page")).toBeInTheDocument();
+  });
+
+  it("validates https URLs, slices excess files to photo capacity, disables Mark Return Shipped without label, and renders read-only client details cleanly", async () => {
+    const clientContract = baseContract({
+      counterpartyDisplayName: "SoleCraft Studio",
+      outboundLabelUrl: "javascript:alert(1)",
+      outboundTracking: {},
+      returnPackagingPhotos: [
+        "https://cdn.test/valid1.jpg",
+        "https://cdn.test/valid2.jpg",
+        "javascript:alert(2)",
+      ],
+      canReturnShip: false,
+      canRetryOutboundLabel: false,
+      canUploadReturnPhotos: false,
+      returnMarkedShipped: true,
+      resolutionOutcome: "Approved return for refund",
+      chatMessages: [
+        {
+          id: "m_later",
+          senderId: "member-1",
+          senderType: "MEMBER",
+          content: "Second chronologically",
+          type: "TEXT",
+          createdAt: 1710000200000,
+          metadata: null,
+        },
+        {
+          id: "m_earlier",
+          senderId: "client-1",
+          senderType: "USER",
+          content: "First chronologically",
+          type: "TEXT",
+          createdAt: 1710000050000,
+          metadata: null,
+        },
+      ],
+    });
+    mockContract(clientContract);
+
+    const { rerender, container } = renderPage();
+
+    expect(screen.getByText("Return Shipment Details")).toBeInTheDocument();
+    expect(screen.queryByText("Return Shipping & Packaging Actions")).not.toBeInTheDocument();
+    expect(screen.getByText("Approved return for refund")).toBeInTheDocument();
+    expect(screen.getByText("Return marked as shipped")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Print Return Label" })).not.toBeInTheDocument();
+
+    const imgs = container.querySelectorAll("img");
+    expect(Array.from(imgs).map((img) => img.getAttribute("src"))).toEqual([
+      "https://cdn.test/valid1.jpg",
+      "https://cdn.test/valid2.jpg",
+    ]);
+
+    // Client message header must NOT attach counterpartyDisplayName (SoleCraft Studio)
+    const chatMsgs = screen.getAllByText(/chronologically/);
+    expect(chatMsgs[0]).toHaveTextContent("First chronologically");
+    expect(chatMsgs[1]).toHaveTextContent("Second chronologically");
+    expect(screen.queryByText(/^Client$/)?.closest("div")).not.toHaveTextContent(
+      "SoleCraft Studio"
+    );
+
+    // Member with 2 existing valid photos + 3 selected files only uploads 1, and disabled Mark Return Shipped without label
+    mockContract(
+      baseContract({
+        outboundLabelUrl: null,
+        outboundTracking: {},
+        returnPackagingPhotos: [
+          "https://cdn.test/1.jpg",
+          "https://cdn.test/2.jpg",
+        ],
+        canReturnShip: true,
+        canRetryOutboundLabel: true,
+        canUploadReturnPhotos: true,
+      })
+    );
+    rerender(
+      <ThemeProvider theme={testTheme}>
+        <MemoryRouter initialEntries={["/wind-down/SS-WD-1"]}>
+          <Routes>
+            <Route path="/wind-down/:orderRef" element={<WindDownOrderPage />} />
+          </Routes>
+        </MemoryRouter>
+      </ThemeProvider>
+    );
+
+    expect(screen.getByRole("button", { name: "Mark Return Shipped" })).toBeDisabled();
+    const files = [
+      new File(["1"], "1.jpg", { type: "image/jpeg" }),
+      new File(["2"], "2.jpg", { type: "image/jpeg" }),
+      new File(["3"], "3.jpg", { type: "image/jpeg" }),
+    ];
+    fireEvent.change(container.querySelector('input[type="file"]'), {
+      target: { files },
+    });
+    await waitFor(() => expect(uploadMock).toHaveBeenCalledTimes(1));
+
+    // Mutation errors render inline actionError alert
+    retryMock.mockRejectedValueOnce(new Error("Shippo timeout"));
+    fireEvent.click(screen.getByRole("button", { name: "Retry Return Label" }));
+    await waitFor(() => {
+      expect(screen.getByText("Shippo timeout")).toBeInTheDocument();
+    });
   });
 });

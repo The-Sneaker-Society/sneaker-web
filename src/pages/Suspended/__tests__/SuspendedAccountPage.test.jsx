@@ -11,8 +11,10 @@ vi.mock("@apollo/client", async () => {
   return { ...actual, useQuery: vi.fn() };
 });
 
+const signOutMock = vi.fn();
+
 vi.mock("@clerk/clerk-react", () => ({
-  useClerk: () => ({ signOut: vi.fn() }),
+  useClerk: () => ({ signOut: signOutMock }),
 }));
 
 const testTheme = createTheme({
@@ -69,6 +71,7 @@ const renderPage = () =>
 describe("SuspendedAccountPage two-phase wind-down hub", () => {
   beforeEach(() => {
     useQuery.mockReset();
+    signOutMock.mockReset();
   });
 
   it("renders Wind-Down Mode and active in-flight orders with a return status badge", () => {
@@ -153,5 +156,129 @@ describe("SuspendedAccountPage two-phase wind-down hub", () => {
 
     expect(screen.getByText("Dashboard Page")).toBeInTheDocument();
     expect(screen.queryByText("Account Suspended")).not.toBeInTheDocument();
+  });
+
+  it("renders a loading spinner while account status is loading", () => {
+    useQuery.mockReturnValue({
+      data: undefined,
+      loading: true,
+      error: undefined,
+      refetch: vi.fn(),
+    });
+
+    renderPage();
+
+    expect(screen.getByRole("progressbar")).toBeInTheDocument();
+    expect(screen.queryByText("Account Suspended")).not.toBeInTheDocument();
+  });
+
+  it("renders a dedicated error state with Retry and Sign Out without misleading Read-Only Archive copy", () => {
+    const refetch = vi.fn().mockRejectedValue(new Error("still down"));
+    useQuery.mockReturnValue({
+      data: undefined,
+      loading: false,
+      error: new Error("Network unavailable"),
+      refetch,
+    });
+
+    renderPage();
+
+    expect(
+      screen.getByText(/Unable to load account status: Network unavailable/i)
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Account Suspended")).not.toBeInTheDocument();
+    expect(screen.queryByText("Read-Only Archive")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(refetch).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole("button", { name: "Sign Out" }));
+    expect(signOutMock).toHaveBeenCalledWith({ redirectUrl: "/" });
+  });
+
+  it("handles member vs client badges, duplicate Return Shipped chip avoidance, and orderRef null fallback", () => {
+    useQuery.mockReturnValue({
+      data: {
+        myAccountStatus: baseAccount({
+          role: "member",
+          inFlightContracts: [
+            {
+              id: "id-fallback-1",
+              orderRef: null,
+              status: "RETURN_SHIPPED",
+              shoeBrand: "Nike",
+              shoeModel: "SB",
+              servicePrice: 120,
+              declaredMarketValue: 500,
+              outboundLabelUrl: "https://label.test/out.pdf",
+              outboundLabelStatus: "READY",
+              returnMarkedShipped: true,
+            },
+            {
+              id: "c-failed",
+              orderRef: "SS-FAIL-1",
+              status: "READY_FOR_RETURN",
+              shoeBrand: "Jordan",
+              shoeModel: "4",
+              servicePrice: 200,
+              declaredMarketValue: 600,
+              outboundLabelUrl: null,
+              outboundLabelStatus: "FAILED",
+              returnMarkedShipped: false,
+            },
+          ],
+        }),
+      },
+      loading: false,
+      error: undefined,
+      refetch: vi.fn(),
+    });
+
+    const { rerender } = renderPage();
+
+    expect(screen.getByText("Restorer Account")).toBeInTheDocument();
+    expect(screen.getByText("Order id-fallback-1")).toBeInTheDocument();
+    expect(screen.getAllByText("Return Shipped")).toHaveLength(1);
+    expect(screen.getByText("Return Label Failed")).toBeInTheDocument();
+
+    // Banned client view hides member-only Return Label Failed chip and shows Customer Account
+    useQuery.mockReturnValue({
+      data: {
+        myAccountStatus: baseAccount({
+          role: "client",
+          inFlightContracts: [
+            {
+              id: "c-cli-1",
+              orderRef: "SS-CLI-1",
+              status: "READY_FOR_RETURN",
+              shoeBrand: "Jordan",
+              shoeModel: "4",
+              servicePrice: 200,
+              declaredMarketValue: 600,
+              outboundLabelUrl: null,
+              outboundLabelStatus: "FAILED",
+              returnMarkedShipped: false,
+            },
+          ],
+        }),
+      },
+      loading: false,
+      error: undefined,
+      refetch: vi.fn(),
+    });
+
+    rerender(
+      <ThemeProvider theme={testTheme}>
+        <MemoryRouter initialEntries={["/suspended"]}>
+          <Routes>
+            <Route path="/suspended" element={<SuspendedAccountPage />} />
+            <Route path="/wind-down/:orderRef" element={<WindDownStub />} />
+          </Routes>
+        </MemoryRouter>
+      </ThemeProvider>
+    );
+
+    expect(screen.getByText("Customer Account")).toBeInTheDocument();
+    expect(screen.queryByText("Return Label Failed")).not.toBeInTheDocument();
   });
 });

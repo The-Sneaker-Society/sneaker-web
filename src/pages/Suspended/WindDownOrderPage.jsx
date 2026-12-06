@@ -57,6 +57,15 @@ const timestampValue = (value) => {
   return Number.isNaN(d.getTime()) ? 0 : d.getTime();
 };
 
+const isSafeHttpsUrl = (value) => {
+  if (!value) return false;
+  try {
+    return new URL(String(value)).protocol === "https:";
+  } catch {
+    return false;
+  }
+};
+
 const getSenderLabel = (message) => {
   const senderType = String(message?.senderType || "").toUpperCase();
   if (senderType === "MEMBER") return "Member";
@@ -110,7 +119,23 @@ const WindDownOrderPage = () => {
         >
           Back to Account Status
         </Button>
-        <Alert severity="error" sx={{ borderRadius: 2 }}>
+        <Alert
+          severity="error"
+          sx={{ borderRadius: 2 }}
+          action={
+            error ? (
+              <Button
+                color="inherit"
+                size="small"
+                onClick={() => {
+                  Promise.resolve(refetch()).catch(() => {});
+                }}
+              >
+                Retry
+              </Button>
+            ) : undefined
+          }
+        >
           {error?.message || "Unable to find this wind-down order record."}
         </Alert>
       </Box>
@@ -135,15 +160,23 @@ const WindDownOrderPage = () => {
     (a, b) => timestampValue(a.createdAt) - timestampValue(b.createdAt)
   );
 
+  const safeOutboundLabelUrl = isSafeHttpsUrl(contract.outboundLabelUrl)
+    ? contract.outboundLabelUrl
+    : null;
+
   const packagingPhotos = Array.isArray(contract.returnPackagingPhotos)
-    ? contract.returnPackagingPhotos.filter(Boolean).slice(0, 3)
+    ? contract.returnPackagingPhotos.filter(isSafeHttpsUrl).slice(0, 3)
     : [];
 
-  const showReturnShipping = Boolean(
-    contract.outboundLabelUrl ||
+  const hasMemberReturnActions = Boolean(
+    safeOutboundLabelUrl ||
       contract.canRetryOutboundLabel ||
       contract.canUploadReturnPhotos ||
-      contract.canReturnShip ||
+      contract.canReturnShip
+  );
+
+  const showReturnShipping = Boolean(
+    hasMemberReturnActions ||
       contract.returnMarkedShipped ||
       packagingPhotos.length > 0
   );
@@ -159,7 +192,8 @@ const WindDownOrderPage = () => {
   };
 
   const handleFiles = async (event) => {
-    const files = Array.from(event.target.files ?? []);
+    const remaining = Math.max(0, 3 - packagingPhotos.length);
+    const files = Array.from(event.target.files ?? []).slice(0, remaining);
     event.target.value = "";
     if (files.length === 0) return;
 
@@ -191,7 +225,7 @@ const WindDownOrderPage = () => {
   };
 
   const canMarkReturnShipped = Boolean(
-    contract.outboundLabelUrl || contract.outboundTracking?.trackingNumber
+    safeOutboundLabelUrl || contract.outboundTracking?.trackingNumber
   );
 
   return (
@@ -406,7 +440,9 @@ const WindDownOrderPage = () => {
             <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 2 }}>
               <FiPackage size={18} />
               <Typography variant="h6" fontWeight={800}>
-                Return Shipping &amp; Packaging Actions
+                {hasMemberReturnActions
+                  ? "Return Shipping & Packaging Actions"
+                  : "Return Shipment Details"}
               </Typography>
             </Box>
 
@@ -424,13 +460,13 @@ const WindDownOrderPage = () => {
 
             <Stack spacing={2}>
               <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
-                {contract.outboundLabelUrl && (
+                {safeOutboundLabelUrl && (
                   <Button
                     variant="outlined"
                     size="small"
                     startIcon={<FiPrinter />}
                     onClick={() =>
-                      window.open(contract.outboundLabelUrl, "_blank", "noopener")
+                      window.open(safeOutboundLabelUrl, "_blank", "noopener,noreferrer")
                     }
                     sx={{ textTransform: "none", fontWeight: 700 }}
                   >
@@ -569,12 +605,6 @@ const WindDownOrderPage = () => {
                     <Typography variant="caption" fontWeight={800}>
                       {getSenderLabel(message)}
                     </Typography>
-                    {getSenderLabel(message) === "Client" &&
-                      contract.counterpartyDisplayName && (
-                        <Typography variant="caption" color="text.secondary">
-                          {contract.counterpartyDisplayName}
-                        </Typography>
-                      )}
                     <Typography variant="caption" color="text.secondary">
                       {formatDateTime(message.createdAt)}
                     </Typography>

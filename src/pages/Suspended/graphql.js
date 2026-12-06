@@ -1,5 +1,13 @@
 import { gql } from "@apollo/client";
 
+export const MY_BAN_STATUS = gql`
+  query MyBanStatus {
+    myAccountStatus {
+      isBanned
+    }
+  }
+`;
+
 export const MY_ACCOUNT_STATUS = gql`
   query MyAccountStatus {
     myAccountStatus {
