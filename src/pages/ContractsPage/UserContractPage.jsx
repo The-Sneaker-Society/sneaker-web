@@ -1,6 +1,30 @@
 import React, { useState, useEffect } from "react";
-import { Box, Typography, Button, CircularProgress, Alert, Paper, Chip, Divider, Grid2, Card, CardMedia, IconButton, useTheme, useMediaQuery } from "@mui/material";
-import { FiMessageCircle, FiShield, FiZoomIn, FiPrinter, FiChevronDown, FiPackage, FiMail } from "react-icons/fi";
+import {
+  Box,
+  Typography,
+  Button,
+  CircularProgress,
+  Alert,
+  Paper,
+  Chip,
+  Divider,
+  Grid2,
+  Card,
+  CardMedia,
+  IconButton,
+  useTheme,
+  GlobalStyles,
+  useMediaQuery,
+} from "@mui/material";
+import {
+  FiMessageCircle,
+  FiShield,
+  FiZoomIn,
+  FiPrinter,
+  FiChevronDown,
+  FiPackage,
+  FiMail,
+} from "react-icons/fi";
 import Timeline from "../../components/Timeline";
 import { Accordion, AccordionSummary, AccordionDetails } from "@mui/material";
 import { useParams, useNavigate } from "react-router-dom";
@@ -12,7 +36,10 @@ import ImagePreviewDialog from "../../components/ImagePreviewDialog";
 import CancelContractModal from "../../components/CancelContractModal";
 import EvidenceStrip from "../../components/EvidenceStrip";
 import PackagingPhotoCard from "../../components/PackagingPhotoCard";
-import ReportIssueEntry, { FreezeBanner, isFrozen } from "../../components/FlagIssue";
+import ReportIssueEntry, {
+  FreezeBanner,
+  isFrozen,
+} from "../../components/FlagIssue";
 import UnderReviewModal from "../../components/UnderReviewModal";
 import CompletedModal from "../../components/CompletedModal";
 import DeliveredReviewActions from "../../components/DeliveredReviewActions";
@@ -51,9 +78,12 @@ const UserContractPage = () => {
   const needsInboundLabelPoll =
     !!contractPreview &&
     (contractPreview.paymentStatus === "paid" ||
-      !["PENDING_REVIEW", "PRICE_PROPOSED", "AWAITING_PAYMENT", "CANCELED"].includes(
-        contractPreview.status
-      )) &&
+      ![
+        "PENDING_REVIEW",
+        "PRICE_PROPOSED",
+        "AWAITING_PAYMENT",
+        "CANCELED",
+      ].includes(contractPreview.status)) &&
     !contractPreview.inboundLabelUrl;
   const needsOutboundLabelPoll =
     !!contractPreview &&
@@ -84,6 +114,9 @@ const UserContractPage = () => {
     if (!str) return str;
     return str.replace(/\b\w/g, (c) => c.toUpperCase());
   };
+
+  const handlePrintReceipt = () => window.print();
+
 
   if (error || !data?.contractById) {
     return (
@@ -117,7 +150,10 @@ const UserContractPage = () => {
   const memberName = [contract.member?.firstName, contract.member?.lastName]
     .filter(Boolean)
     .join(" ");
-  const statusCfg = STATUS_UI_CONFIG[contract.status] ?? { label: contract.status, color: colors.textSecondary };
+  const statusCfg = STATUS_UI_CONFIG[contract.status] ?? {
+    label: contract.status,
+    color: colors.textSecondary,
+  };
   const servicePrice = contract.price ?? contract.proposedPrice ?? 0;
   const supplementalTotal =
     contract.supplementalServiceTotal != null
@@ -132,10 +168,14 @@ const UserContractPage = () => {
     (contract.insuranceFee || 0) +
     (contract.taxFee || 0);
   const canReview =
-    contract.status === "PRICE_PROPOSED" || contract.status === "AWAITING_PAYMENT";
-  const canCancel = ["PENDING_REVIEW", "PRICE_PROPOSED", "AWAITING_PAYMENT", "READY_TO_SHIP"].includes(
-    contract.status
-  );
+    contract.status === "PRICE_PROPOSED" ||
+    contract.status === "AWAITING_PAYMENT";
+  const canCancel = [
+    "PENDING_REVIEW",
+    "PRICE_PROPOSED",
+    "AWAITING_PAYMENT",
+    "READY_TO_SHIP",
+  ].includes(contract.status);
 
   const tracking = [
     { leg: "Inbound label", ...contract.inboundTracking },
@@ -150,8 +190,12 @@ const UserContractPage = () => {
         </Alert>
       )}
       {isFrozen(contract) && <FreezeBanner role="client" />}
-      {isFrozen(contract) && <UnderReviewModal contract={contract} role="client" />}
-      {contract.status === "COMPLETED" && <CompletedModal contract={contract} role="client" />}
+      {isFrozen(contract) && (
+        <UnderReviewModal contract={contract} role="client" />
+      )}
+      {contract.status === "COMPLETED" && (
+        <CompletedModal contract={contract} role="client" />
+      )}
       <Paper variant="outlined" sx={{ p: 3, mb: 4, textAlign: "center" }}>
         <Box
           sx={{
@@ -173,10 +217,15 @@ const UserContractPage = () => {
           {statusCfg.label}
         </Box>
         <Typography variant="h4" fontWeight={700}>
-          {titleCase(`${contract.shoeDetails?.brand || ""} ${contract.shoeDetails?.model || ""}`)}
+          {titleCase(
+            `${contract.shoeDetails?.brand || ""} ${contract.shoeDetails?.model || ""}`,
+          )}
         </Typography>
         <Typography variant="body1" color="text.secondary" mt={0.5}>
-          Submitted {new Date(Number(contract.createdAt) || contract.createdAt).toLocaleDateString()}
+          Submitted{" "}
+          {new Date(
+            Number(contract.createdAt) || contract.createdAt,
+          ).toLocaleDateString()}
           {contract.orderRef && ` · Order ${contract.orderRef}`}
         </Typography>
       </Paper>
@@ -191,8 +240,24 @@ const UserContractPage = () => {
       />
 
       {canReview && (
-        <Paper variant="outlined" sx={{ p: { xs: 3, md: 4 }, mb: 3, display: "flex", flexDirection: "column", alignItems: "center", bgcolor: "#FFD10011", borderColor: "#FFD100", borderRadius: 2 }}>
-          <Typography variant="h6" fontWeight={700} sx={{ mb: 1, textAlign: "center" }}>
+        <Paper
+          variant="outlined"
+          sx={{
+            p: { xs: 3, md: 4 },
+            mb: 3,
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            bgcolor: "#FFD10011",
+            borderColor: "#FFD100",
+            borderRadius: 2,
+          }}
+        >
+          <Typography
+            variant="h6"
+            fontWeight={700}
+            sx={{ mb: 1, textAlign: "center" }}
+          >
             Your request has been reviewed!
           </Typography>
           <Typography variant="h3" fontWeight={800} sx={{ mb: 3 }}>
@@ -201,9 +266,22 @@ const UserContractPage = () => {
           <Button
             variant="contained"
             startIcon={<FiShield size={18} />}
-            onClick={() => navigate(`/user/review-protect/${contract.orderRef}`)}
+            onClick={() =>
+              navigate(`/user/review-protect/${contract.orderRef}`)
+            }
             size="large"
-            sx={{ bgcolor: "#FFD100", color: "#000", fontWeight: 800, textTransform: "none", fontSize: "1.1rem", px: 4, py: 1.5, "&:hover": { bgcolor: "#E6BC00" }, borderRadius: 2, width: { xs: "100%", sm: "auto" } }}
+            sx={{
+              bgcolor: "#FFD100",
+              color: "#000",
+              fontWeight: 800,
+              textTransform: "none",
+              fontSize: "1.1rem",
+              px: 4,
+              py: 1.5,
+              "&:hover": { bgcolor: "#E6BC00" },
+              borderRadius: 2,
+              width: { xs: "100%", sm: "auto" },
+            }}
           >
             Review & Pay
           </Button>
@@ -238,27 +316,86 @@ const UserContractPage = () => {
                   <Typography variant="body2" color="text.secondary">Shipping Insurance</Typography>
                   <Typography variant="body2" fontWeight={600}>{money(contract.insuranceFee)}</Typography>
                 </Box>
-              ) : !contract.insuranceDeclined && (
-                <Box sx={{ display: "flex", justifyContent: "space-between", mb: 1 }}>
-                  <Typography variant="body2" color="text.secondary">Package Protection</Typography>
-                  <Typography variant="body2" fontWeight={600} color="success.main">Included (On Us)</Typography>
+                <Box
+                  sx={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    mb: 1,
+                  }}
+                >
+                  <Typography variant="body2" color="text.secondary">
+                    Shipping (Round Trip)
+                  </Typography>
+                  <Typography variant="body2" fontWeight={600}>
+                    {money(contract.shippingFee || 0)}
+                  </Typography>
                 </Box>
-              )}
-              {contract.taxFee > 0 && (
-                <Box sx={{ display: "flex", justifyContent: "space-between", mb: 1 }}>
-                  <Typography variant="body2" color="text.secondary">Sales Tax</Typography>
-                  <Typography variant="body2" fontWeight={600}>{money(contract.taxFee)}</Typography>
+                {contract.insuranceFee > 0 ? (
+                  <Box
+                    sx={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      mb: 1,
+                    }}
+                  >
+                    <Typography variant="body2" color="text.secondary">
+                      Shipping Insurance
+                    </Typography>
+                    <Typography variant="body2" fontWeight={600}>
+                      {money(contract.insuranceFee)}
+                    </Typography>
+                  </Box>
+                ) : (
+                  !contract.insuranceDeclined && (
+                    <Box
+                      sx={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        mb: 1,
+                      }}
+                    >
+                      <Typography variant="body2" color="text.secondary">
+                        Package Protection
+                      </Typography>
+                      <Typography
+                        variant="body2"
+                        fontWeight={600}
+                        color="success.main"
+                      >
+                        Included (On Us)
+                      </Typography>
+                    </Box>
+                  )
+                )}
+                {contract.taxFee > 0 && (
+                  <Box
+                    sx={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      mb: 1,
+                    }}
+                  >
+                    <Typography variant="body2" color="text.secondary">
+                      Sales Tax
+                    </Typography>
+                    <Typography variant="body2" fontWeight={600}>
+                      {money(contract.taxFee)}
+                    </Typography>
+                  </Box>
+                )}
+                <Divider sx={{ my: 1.5 }} />
+                <Box sx={{ display: "flex", justifyContent: "space-between" }}>
+                  <Typography variant="subtitle1" fontWeight={700}>
+                    Total Paid
+                  </Typography>
+                  <Typography variant="subtitle1" fontWeight={800}>
+                    {money(total)}
+                  </Typography>
                 </Box>
-              )}
-              <Divider sx={{ my: 1.5 }} />
-              <Box sx={{ display: "flex", justifyContent: "space-between" }}>
-                <Typography variant="subtitle1" fontWeight={700}>Total Paid</Typography>
-                <Typography variant="subtitle1" fontWeight={800}>{money(total)}</Typography>
               </Box>
-            </Box>
-          </AccordionDetails>
-        </Accordion>
-      )}
+            </AccordionDetails>
+          </Accordion>
+        )}
 
       <Accordion variant="outlined" defaultExpanded sx={{ mb: 2 }}>
         <AccordionSummary expandIcon={<FiChevronDown />}>
@@ -267,69 +404,100 @@ const UserContractPage = () => {
           </Typography>
         </AccordionSummary>
         <AccordionDetails>
-        {contract.selectedServiceMenuItem && (
-          <Box sx={{ mb: 2 }}>
-            <Chip
-              size="small"
-              label={`${contract.selectedServiceMenuItem.name} — ${money(contract.selectedServiceMenuItem.price)}`}
-              sx={{ bgcolor: "#FFD10022", color: colors.textPrimary, fontWeight: 700 }}
-            />
-          </Box>
-        )}
-        <Grid2 container spacing={2}>
-          {[
-            { label: "Brand", value: contract.shoeDetails?.brand },
-            { label: "Model", value: contract.shoeDetails?.model },
-            { label: "Color", value: contract.shoeDetails?.color },
-            { label: "Size", value: contract.shoeDetails?.size },
-            { label: "Material", value: contract.shoeDetails?.material },
-            { label: "Sole condition", value: contract.shoeDetails?.soleCondition },
-            { label: "Year", value: contract.shoeDetails?.year },
-            { label: "Return timeframe", value: contract.shoeDetails?.returnTimeframe },
-            { label: "Odor level", value: contract.shoeDetails?.odorLevel },
-            { label: "Box included", value: contract.boxIncluded == null ? null : contract.boxIncluded ? "Yes" : "No" },
-            {
-              label: "Declared value",
-              value: contract.declaredMarketValue != null ? money(contract.declaredMarketValue) : null,
-            },
-            {
-              label: "Previous repairs",
-              value: contract.shoeDetails?.previousRepairs ? "Yes" : null,
-            },
-          ].map(
-            ({ label, value }) =>
-              value != null &&
-              value !== "" && (
-                <Grid2 xs={6} sm={4} key={label}>
-                  <Typography variant="body1" color="text.secondary" fontWeight={700}>
-                    {label}
-                  </Typography>
-                  <Typography variant="h6" fontWeight={600}>
-                    {String(value)}
-                  </Typography>
-                </Grid2>
-              )
+          {contract.selectedServiceMenuItem && (
+            <Box sx={{ mb: 2 }}>
+              <Chip
+                size="small"
+                label={`${contract.selectedServiceMenuItem.name} — ${money(contract.selectedServiceMenuItem.price)}`}
+                sx={{
+                  bgcolor: "#FFD10022",
+                  color: colors.textPrimary,
+                  fontWeight: 700,
+                }}
+              />
+            </Box>
           )}
-        </Grid2>
-        {contract.shoeDetails?.previousRepairsNotes && (
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
-            Previous repairs: {contract.shoeDetails.previousRepairsNotes}
-          </Typography>
-        )}
-        {contract.repairDetails?.clientNotes && (
-          <Box sx={{ mt: 1.5 }}>
-            <Typography variant="body1" color="text.secondary" fontWeight={700}>
-              Your notes to the restorer
+          <Grid2 container spacing={2}>
+            {[
+              { label: "Brand", value: contract.shoeDetails?.brand },
+              { label: "Model", value: contract.shoeDetails?.model },
+              { label: "Color", value: contract.shoeDetails?.color },
+              { label: "Size", value: contract.shoeDetails?.size },
+              { label: "Material", value: contract.shoeDetails?.material },
+              {
+                label: "Sole condition",
+                value: contract.shoeDetails?.soleCondition,
+              },
+              { label: "Year", value: contract.shoeDetails?.year },
+              {
+                label: "Return timeframe",
+                value: contract.shoeDetails?.returnTimeframe,
+              },
+              { label: "Odor level", value: contract.shoeDetails?.odorLevel },
+              {
+                label: "Box included",
+                value:
+                  contract.boxIncluded == null
+                    ? null
+                    : contract.boxIncluded
+                      ? "Yes"
+                      : "No",
+              },
+              {
+                label: "Declared value",
+                value:
+                  contract.declaredMarketValue != null
+                    ? money(contract.declaredMarketValue)
+                    : null,
+              },
+              {
+                label: "Previous repairs",
+                value: contract.shoeDetails?.previousRepairs ? "Yes" : null,
+              },
+            ].map(
+              ({ label, value }) =>
+                value != null &&
+                value !== "" && (
+                  <Grid2 xs={6} sm={4} key={label}>
+                    <Typography
+                      variant="body1"
+                      color="text.secondary"
+                      fontWeight={700}
+                    >
+                      {label}
+                    </Typography>
+                    <Typography variant="h6" fontWeight={600}>
+                      {String(value)}
+                    </Typography>
+                  </Grid2>
+                ),
+            )}
+          </Grid2>
+          {contract.shoeDetails?.previousRepairsNotes && (
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
+              Previous repairs: {contract.shoeDetails.previousRepairsNotes}
             </Typography>
-            <Typography variant="body2">{contract.repairDetails.clientNotes}</Typography>
-          </Box>
-        )}
+          )}
+          {contract.repairDetails?.clientNotes && (
+            <Box sx={{ mt: 1.5 }}>
+              <Typography
+                variant="body1"
+                color="text.secondary"
+                fontWeight={700}
+              >
+                Your notes to the restorer
+              </Typography>
+              <Typography variant="body2">
+                {contract.repairDetails.clientNotes}
+              </Typography>
+            </Box>
+          )}
         </AccordionDetails>
       </Accordion>
 
       {contract.shoeDetails?.photos &&
         Object.entries(contract.shoeDetails.photos).some(
-          ([, photos]) => Array.isArray(photos) && photos.length > 0
+          ([, photos]) => Array.isArray(photos) && photos.length > 0,
         ) && (
           <Accordion variant="outlined" sx={{ mb: 2 }}>
             <AccordionSummary expandIcon={<FiChevronDown />}>
@@ -338,48 +506,60 @@ const UserContractPage = () => {
               </Typography>
             </AccordionSummary>
             <AccordionDetails>
-            <Grid2 container spacing={2}>
-              {Object.entries(contract.shoeDetails.photos).map(
-                ([section, photos]) =>
-                  Array.isArray(photos) &&
-                  photos.length > 0 && (
-                    <Grid2 xs={12} sm={6} md={4} key={section}>
-                      <Typography variant="body1" color="text.secondary" fontWeight={600} sx={{ mb: 1, display: "block" }}>
-                        {section.replace(/([A-Z])/g, " $1").trim()}
-                      </Typography>
-                      {photos.map((photo, idx) => (
-                        <Card key={idx} sx={{ mb: 1.5, position: "relative" }}>
-                          <CardMedia
-                            component="img"
-                            height="160"
-                            image={photo.url}
-                            alt={`${section} ${idx + 1}`}
-                            sx={{ objectFit: "cover" }}
-                          />
-                          <IconButton
-                            onClick={() => setPreviewUrl(photo.url)}
-                            size="small"
-                            sx={{
-                              position: "absolute",
-                              top: 4,
-                              left: 4,
-                              bgcolor: "rgba(0,0,0,0.45)",
-                              color: "common.white",
-                            }}
+              <Grid2 container spacing={2}>
+                {Object.entries(contract.shoeDetails.photos).map(
+                  ([section, photos]) =>
+                    Array.isArray(photos) &&
+                    photos.length > 0 && (
+                      <Grid2 xs={12} sm={6} md={4} key={section}>
+                        <Typography
+                          variant="body1"
+                          color="text.secondary"
+                          fontWeight={600}
+                          sx={{ mb: 1, display: "block" }}
+                        >
+                          {section.replace(/([A-Z])/g, " $1").trim()}
+                        </Typography>
+                        {photos.map((photo, idx) => (
+                          <Card
+                            key={idx}
+                            sx={{ mb: 1.5, position: "relative" }}
                           >
-                            <FiZoomIn size={14} />
-                          </IconButton>
-                          {photo.note && (
-                            <Typography variant="caption" color="text.secondary" sx={{ display: "block", px: 1.5, py: 1 }}>
-                              {photo.note}
-                            </Typography>
-                          )}
-                        </Card>
-                      ))}
-                    </Grid2>
-                  )
-              )}
-            </Grid2>
+                            <CardMedia
+                              component="img"
+                              height="160"
+                              image={photo.url}
+                              alt={`${section} ${idx + 1}`}
+                              sx={{ objectFit: "cover" }}
+                            />
+                            <IconButton
+                              onClick={() => setPreviewUrl(photo.url)}
+                              size="small"
+                              sx={{
+                                position: "absolute",
+                                top: 4,
+                                left: 4,
+                                bgcolor: "rgba(0,0,0,0.45)",
+                                color: "common.white",
+                              }}
+                            >
+                              <FiZoomIn size={14} />
+                            </IconButton>
+                            {photo.note && (
+                              <Typography
+                                variant="caption"
+                                color="text.secondary"
+                                sx={{ display: "block", px: 1.5, py: 1 }}
+                              >
+                                {photo.note}
+                              </Typography>
+                            )}
+                          </Card>
+                        ))}
+                      </Grid2>
+                    ),
+                )}
+              </Grid2>
             </AccordionDetails>
           </Accordion>
         )}
@@ -390,19 +570,62 @@ const UserContractPage = () => {
 
   const rightContent = (
     <Box>
-      <Paper variant="outlined" sx={{ p: { xs: 3, md: 4 }, mb: 3, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", bgcolor: "rgba(128, 128, 128, 0.04)" }}>
-        <Typography variant="caption" color="text.secondary" fontWeight={800} textTransform="uppercase" letterSpacing="0.12em" mb={2}>
+      <Paper
+        variant="outlined"
+        sx={{
+          p: { xs: 3, md: 4 },
+          mb: 3,
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "center",
+          bgcolor: "rgba(128, 128, 128, 0.04)",
+        }}
+      >
+        <Typography
+          variant="caption"
+          color="text.secondary"
+          fontWeight={800}
+          textTransform="uppercase"
+          letterSpacing="0.12em"
+          mb={2}
+        >
           In the hands of
         </Typography>
-        <Box sx={{ width: 64, height: 64, borderRadius: "50%", bgcolor: "#FFD100", display: "flex", alignItems: "center", justifyContent: "center", mb: 1.5, boxShadow: "0 4px 14px rgba(255,209,0,0.3)" }}>
+        <Box
+          sx={{
+            width: 64,
+            height: 64,
+            borderRadius: "50%",
+            bgcolor: "#FFD100",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            mb: 1.5,
+            boxShadow: "0 4px 14px rgba(255,209,0,0.3)",
+          }}
+        >
           <Typography variant="h5" fontWeight={800} color="#000">
-            {contract.member?.firstName?.charAt(0) || ""}{contract.member?.lastName?.charAt(0) || ""}
+            {contract.member?.firstName?.charAt(0) || ""}
+            {contract.member?.lastName?.charAt(0) || ""}
           </Typography>
         </Box>
         <Typography variant="h6" fontWeight={800} mb={1.5}>
-          {`${contract.member?.firstName || ""} ${contract.member?.lastName || ""}`.trim() || "Unknown"}
+          {`${contract.member?.firstName || ""} ${contract.member?.lastName || ""}`.trim() ||
+            "Unknown"}
         </Typography>
-        <Button variant="outlined" size="small" sx={{ borderRadius: 6, textTransform: "none", fontWeight: 700, px: 3, color: "text.primary", borderColor: "divider" }}>
+        <Button
+          variant="outlined"
+          size="small"
+          sx={{
+            borderRadius: 6,
+            textTransform: "none",
+            fontWeight: 700,
+            px: 3,
+            color: "text.primary",
+            borderColor: "divider",
+          }}
+        >
           View Profile
         </Button>
       </Paper>
@@ -410,7 +633,9 @@ const UserContractPage = () => {
         <Paper variant="outlined" sx={{ p: 3, mb: 3 }}>
           <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 2.5 }}>
             <FiMessageCircle size={18} />
-            <Typography variant="h6" fontWeight={600}>Chat</Typography>
+            <Typography variant="h6" fontWeight={600}>
+              Chat
+            </Typography>
           </Box>
           <Box
             component="button"
@@ -440,31 +665,59 @@ const UserContractPage = () => {
         </Paper>
       )}
 
-      <Paper id="tracking-section" variant="outlined" sx={{ p: 3, mb: 3, opacity: canReview ? 0.6 : 1, scrollMarginTop: 16 }}>
+      <Paper
+        id="tracking-section"
+        variant="outlined"
+        sx={{ p: 3, mb: 3, opacity: canReview ? 0.6 : 1, scrollMarginTop: 16 }}
+      >
         <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 2 }}>
           <FiPackage size={18} color={canReview ? "gray" : "black"} />
-          <Typography variant="h6" fontWeight={600} color={canReview ? "text.secondary" : "text.primary"}>Tracking</Typography>
+          <Typography
+            variant="h6"
+            fontWeight={600}
+            color={canReview ? "text.secondary" : "text.primary"}
+          >
+            Tracking
+          </Typography>
         </Box>
 
-        <Typography variant="subtitle2" color="text.secondary" mb={0.5}>Inbound label</Typography>
+        <Typography variant="subtitle2" color="text.secondary" mb={0.5}>
+          Inbound label
+        </Typography>
         {canReview ? (
-          <Typography variant="body2" color="text.disabled" mb={2}>Pending payment</Typography>
+          <Typography variant="body2" color="text.disabled" mb={2}>
+            Pending payment
+          </Typography>
         ) : contract.inboundTracking?.carrier ? (
           <Box sx={{ mb: 2 }}>
-            <Typography variant="body2" fontWeight={600}>{contract.inboundTracking.carrier}</Typography>
-            <Typography variant="body2" color="text.secondary">{contract.inboundTracking.trackingNumber}</Typography>
+            <Typography variant="body2" fontWeight={600}>
+              {contract.inboundTracking.carrier}
+            </Typography>
+            <Typography variant="body2" color="text.secondary">
+              {contract.inboundTracking.trackingNumber}
+            </Typography>
           </Box>
         ) : (
-          <Typography variant="body2" color="text.disabled" mb={2}>Label pending</Typography>
+          <Typography variant="body2" color="text.disabled" mb={2}>
+            Label pending
+          </Typography>
         )}
 
-        <Typography variant="subtitle2" color="text.secondary" mb={0.5}>Outbound label</Typography>
+        <Typography variant="subtitle2" color="text.secondary" mb={0.5}>
+          Outbound label
+        </Typography>
         {canReview ? (
-          <Typography variant="body2" color="text.disabled">Pending payment</Typography>
+          <Typography variant="body2" color="text.disabled">
+            Pending payment
+          </Typography>
         ) : contract.outboundTracking?.carrier ? (
           <Box>
-            <Typography variant="body2" fontWeight={600}>{contract.outboundTracking.carrier}</Typography>
-            <Typography variant="body2" color="text.secondary">{contract.outboundTracking.trackingNumber}</Typography>
+            <Typography variant="body2" fontWeight={600}>
+              {contract.outboundTracking.carrier}
+            </Typography>
+            <Typography variant="body2" color="text.secondary">
+              {contract.outboundTracking.trackingNumber}
+            </Typography>
           </Box>
         ) : (
           <Typography variant="body2" color="text.disabled">
@@ -495,27 +748,20 @@ const UserContractPage = () => {
                 setLabelFlowOpen(true);
               } else if (usedLabel) {
                 // Spent label: jump to the tracking record instead of reprinting.
-                document.getElementById("tracking-section")?.scrollIntoView({ behavior: "smooth" });
+                document
+                  .getElementById("tracking-section")
+                  ?.scrollIntoView({ behavior: "smooth" });
               }
             }}
             sx={{
               py: 1.25,
-              bgcolor:
-                labelClickable
-                  ? "#FFD100"
-                  : "action.disabledBackground",
-              color:
-                labelClickable
-                  ? "#000"
-                  : "text.disabled",
+              bgcolor: labelClickable ? "#FFD100" : "action.disabledBackground",
+              color: labelClickable ? "#000" : "text.disabled",
               fontWeight: 700,
               textTransform: "none",
               fontSize: "1rem",
               "&:hover": {
-                bgcolor:
-                  labelClickable
-                    ? "#E6BC00"
-                    : undefined,
+                bgcolor: labelClickable ? "#E6BC00" : undefined,
               },
             }}
           >
@@ -537,7 +783,11 @@ const UserContractPage = () => {
         </Box>
       </Paper>
 
-      <PackagingPhotoCard contract={contract} open={labelFlowOpen} onClose={() => setLabelFlowOpen(false)} />
+      <PackagingPhotoCard
+        contract={contract}
+        open={labelFlowOpen}
+        onClose={() => setLabelFlowOpen(false)}
+      />
 
       <Paper variant="outlined" sx={{ p: 3, mb: 3 }}>
         <Typography variant="h6" fontWeight={600} sx={{ mb: 2 }}>
@@ -549,7 +799,9 @@ const UserContractPage = () => {
       <Paper variant="outlined" sx={{ p: 3, mb: 3 }}>
         <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 2 }}>
           <FiMail size={18} />
-          <Typography variant="h6" fontWeight={600}>Support</Typography>
+          <Typography variant="h6" fontWeight={600}>
+            Support
+          </Typography>
         </Box>
         <Typography variant="body2" color="text.secondary" mb={1.5}>
           Email us for billing, account, or technical issues.
@@ -560,13 +812,19 @@ const UserContractPage = () => {
           size="small"
           href="mailto:support@thesneakersociety.com"
           startIcon={<FiMail size={14} />}
-          sx={{ textTransform: "none", color: "text.secondary", borderColor: "divider" }}
+          sx={{
+            textTransform: "none",
+            color: "text.secondary",
+            borderColor: "divider",
+          }}
         >
           support@thesneakersociety.com
         </Button>
       </Paper>
 
-      {contract.status !== "DELIVERED_TO_USER" && <ReportIssueEntry contract={contract} />}
+      {contract.status !== "DELIVERED_TO_USER" && (
+        <ReportIssueEntry contract={contract} />
+      )}
 
       {canCancel && (
         <Box sx={{ mt: 1, mb: 3, textAlign: "center" }}>
@@ -587,9 +845,68 @@ const UserContractPage = () => {
   );
 
   return (
-    <Box sx={{ height: "100%", width: "100%", display: "flex", flexDirection: "column", overflow: "hidden" }}>
-
-
+    <Box
+      sx={{
+        height: "100%",
+        width: "100%",
+        display: "flex",
+        flexDirection: "column",
+        overflow: "hidden",
+      }}
+    >
+         <GlobalStyles
+        styles={{
+          "@media print": {
+            "body *": { visibility: "hidden" },
+            "#print-receipt, #print-receipt *": { visibility: "visible" },
+            "#print-receipt": {
+              display: "block !important",
+              position: "absolute",
+              left: 0,
+              top: 0,
+              width: "100%",
+              padding: "24px",
+              color: "#000",
+            },
+          },
+        }}
+      />
+      {!canReview && (
+        <Box id="print-receipt" sx={{ display: "none" }}>
+          <Typography variant="h5" fontWeight={700}>
+            The Sneaker Society — Receipt
+          </Typography>
+          <Typography>Order: {contract.orderRef || "N/A"}</Typography>
+          <Typography>
+            Date:{" "}
+            {new Date(
+              Number(contract.createdAt) || contract.createdAt,
+            ).toLocaleDateString()}
+          </Typography>
+          <Typography>Status: {statusCfg.label}</Typography>
+          <hr />
+          <Typography>
+            {contract.selectedServiceMenuItem?.name || "Restoration Services"}:{" "}
+            {money(servicePrice)}
+          </Typography>
+          <Typography>
+            Shipping (Round Trip): {money(contract.shippingFee)}
+          </Typography>
+          {contract.insuranceFee > 0 && (
+            <Typography>
+              Shipping Insurance: {money(contract.insuranceFee)}
+            </Typography>
+          )}
+          {contract.taxFee > 0 && (
+            <Typography>Sales Tax: {money(contract.taxFee)}</Typography>
+          )}
+          <hr />
+          <Typography fontWeight={800}>Total: {money(total)}</Typography>
+          <Typography sx={{ mt: 2 }}>
+            Support: support@thesneakersociety.com
+          </Typography>
+        </Box>
+      )}
       {isMobile ? (
         <Box sx={{ flex: 1, overflow: "auto", p: 2 }}>
           {leftContent}
