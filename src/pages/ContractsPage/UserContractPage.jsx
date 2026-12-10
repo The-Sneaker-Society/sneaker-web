@@ -43,6 +43,7 @@ import ReportIssueEntry, {
 import UnderReviewModal from "../../components/UnderReviewModal";
 import CompletedModal from "../../components/CompletedModal";
 import DeliveredReviewActions from "../../components/DeliveredReviewActions";
+import ChangeOrdersSummaryCard from "../../components/ChangeOrdersSummaryCard";
 
 const money = (n) =>
   `$${(Number(n) || 0).toLocaleString("en-US", {
@@ -67,17 +68,14 @@ const UserContractPage = () => {
   // Labels are bought asynchronously after the Stripe webhook lands, so a
   // fresh payment briefly has no labelUrl. Poll until it appears, then
   // stop. Unpaid contracts never poll.
-  const { data, loading, error, startPolling, stopPolling } = useQuery(
-    GET_CONTRACT_BY_ORDER_REF,
-    {
-      variables: { orderRef },
-      skip: !orderRef,
-      fetchPolicy: "network-only",
-    },
-  );
+  const { data, loading, error, startPolling, stopPolling, refetch } = useQuery(GET_CONTRACT_BY_ORDER_REF, {
+    variables: { orderRef },
+    skip: !orderRef,
+    fetchPolicy: "network-only",
+  });
 
   const contractPreview = data?.contractById;
-  const needsLabelPoll =
+  const needsInboundLabelPoll =
     !!contractPreview &&
     (contractPreview.paymentStatus === "paid" ||
       ![
@@ -87,6 +85,14 @@ const UserContractPage = () => {
         "CANCELED",
       ].includes(contractPreview.status)) &&
     !contractPreview.inboundLabelUrl;
+  const needsOutboundLabelPoll =
+    !!contractPreview &&
+    ["READY_FOR_RETURN", "RETURN_SHIPPED", "DELIVERED_TO_USER", "AWAITING_RETURN_FOR_REFUND"].includes(
+      contractPreview.status
+    ) &&
+    !contractPreview.outboundLabelUrl &&
+    contractPreview.outboundLabelStatus === "PURCHASING";
+  const needsLabelPoll = needsInboundLabelPoll || needsOutboundLabelPoll;
 
   useEffect(() => {
     if (needsLabelPoll) {
@@ -149,8 +155,15 @@ const UserContractPage = () => {
     color: colors.textSecondary,
   };
   const servicePrice = contract.price ?? contract.proposedPrice ?? 0;
+  const supplementalTotal =
+    contract.supplementalServiceTotal != null
+      ? Number(contract.supplementalServiceTotal)
+      : (contract.changeOrders || [])
+          .filter((co) => co.status === "PAID")
+          .reduce((sum, co) => sum + (Number(co.amount) || 0), 0);
   const total =
     servicePrice +
+    supplementalTotal +
     (contract.shippingFee || 0) +
     (contract.insuranceFee || 0) +
     (contract.taxFee || 0);
@@ -219,6 +232,13 @@ const UserContractPage = () => {
 
       <DeliveredReviewActions contract={contract} />
 
+      <ChangeOrdersSummaryCard
+        contract={contract}
+        role="client"
+        onPreview={setPreviewUrl}
+        onUpdated={refetch}
+      />
+
       {canReview && (
         <Paper
           variant="outlined"
@@ -268,38 +288,33 @@ const UserContractPage = () => {
         </Paper>
       )}
 
-      {!canReview &&
-        !["PROPOSED", "REVIEW_PENDING", "CANCELED"].includes(
-          contract.status,
-        ) && (
-          <Accordion variant="outlined" defaultExpanded sx={{ mb: 2 }}>
-            <AccordionSummary expandIcon={<FiChevronDown />}>
-              <Typography variant="h6" fontWeight={600}>
-                Payment Summary
-              </Typography>
-            </AccordionSummary>
-            <AccordionDetails>
-              <Box
-                sx={{
-                  p: 2,
-                  bgcolor: "rgba(128, 128, 128, 0.04)",
-                  borderRadius: 2,
-                }}
-              >
-                <Box
-                  sx={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    mb: 1,
-                  }}
-                >
-                  <Typography variant="body2" color="text.secondary">
-                    {contract.selectedServiceMenuItem?.name ||
-                      "Restoration Services"}
-                  </Typography>
-                  <Typography variant="body2" fontWeight={600}>
-                    {money(servicePrice)}
-                  </Typography>
+      {!canReview && !["PROPOSED", "REVIEW_PENDING", "CANCELED"].includes(contract.status) && (
+        <Accordion variant="outlined" defaultExpanded sx={{ mb: 2 }}>
+          <AccordionSummary expandIcon={<FiChevronDown />}>
+            <Typography variant="h6" fontWeight={600}>
+              Payment Summary
+            </Typography>
+          </AccordionSummary>
+          <AccordionDetails>
+            <Box sx={{ p: 2, bgcolor: "rgba(128, 128, 128, 0.04)", borderRadius: 2 }}>
+              <Box sx={{ display: "flex", justifyContent: "space-between", mb: 1 }}>
+                <Typography variant="body2" color="text.secondary">{contract.selectedServiceMenuItem?.name || "Restoration Services"}</Typography>
+                <Typography variant="body2" fontWeight={600}>{money(servicePrice)}</Typography>
+              </Box>
+              {supplementalTotal > 0 && (
+                <Box sx={{ display: "flex", justifyContent: "space-between", mb: 1 }}>
+                  <Typography variant="body2" color="text.secondary">Supplemental Change Orders</Typography>
+                  <Typography variant="body2" fontWeight={600}>{money(supplementalTotal)}</Typography>
+                </Box>
+              )}
+              <Box sx={{ display: "flex", justifyContent: "space-between", mb: 1 }}>
+                <Typography variant="body2" color="text.secondary">Shipping (Round Trip)</Typography>
+                <Typography variant="body2" fontWeight={600}>{money(contract.shippingFee || 0)}</Typography>
+              </Box>
+              {contract.insuranceFee > 0 ? (
+                <Box sx={{ display: "flex", justifyContent: "space-between", mb: 1 }}>
+                  <Typography variant="body2" color="text.secondary">Shipping Insurance</Typography>
+                  <Typography variant="body2" fontWeight={600}>{money(contract.insuranceFee)}</Typography>
                 </Box>
                 <Box
                   sx={{
@@ -706,7 +721,11 @@ const UserContractPage = () => {
           </Box>
         ) : (
           <Typography variant="body2" color="text.disabled">
-            Label pending
+            {contract.outboundLabelStatus === "FAILED"
+              ? "Return label delayed — the restorer has been notified"
+              : needsOutboundLabelPoll
+                ? "Preparing return label…"
+                : "Label pending"}
           </Typography>
         )}
 
@@ -716,7 +735,7 @@ const UserContractPage = () => {
             fullWidth
             disabled={!labelClickable}
             startIcon={
-              needsLabelPoll && !contract.inboundLabelUrl ? (
+              needsInboundLabelPoll && !contract.inboundLabelUrl ? (
                 <CircularProgress size={16} color="inherit" />
               ) : (
                 <FiPrinter size={18} />
@@ -749,27 +768,18 @@ const UserContractPage = () => {
             {contract.status === "CANCELED"
               ? "Contract Canceled"
               : isFrozen(contract)
-                ? "Paused During Review"
-                : contract.inboundLabelUrl
-                  ? usedLabel
-                    ? "See Tracking"
-                    : "Print Shipping Label"
-                  : needsLabelPoll
-                    ? "Processing Label..."
-                    : "Label Unavailable"}
+              ? "Paused During Review"
+              : contract.inboundLabelUrl
+              ? usedLabel
+                ? "See Tracking"
+                : "Print Shipping Label"
+              : (needsInboundLabelPoll ? "Processing Label..." : "Label Unavailable")}
           </Button>
-          {contract.status !== "CANCELED" &&
-            !contract.inboundLabelUrl &&
-            needsLabelPoll && (
-              <Typography
-                variant="caption"
-                color="text.secondary"
-                sx={{ display: "block", textAlign: "center", mt: 1 }}
-              >
-                Usually takes under a minute. This page will automatically
-                refresh.
-              </Typography>
-            )}
+          {contract.status !== "CANCELED" && !contract.inboundLabelUrl && needsInboundLabelPoll && (
+            <Typography variant="caption" color="text.secondary" sx={{ display: "block", textAlign: "center", mt: 1 }}>
+              Usually takes under a minute. This page will automatically refresh.
+            </Typography>
+          )}
         </Box>
       </Paper>
 

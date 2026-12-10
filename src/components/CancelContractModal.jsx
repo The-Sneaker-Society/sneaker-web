@@ -62,12 +62,20 @@ export default function CancelContractModal({
   const hasLabels = Boolean(
     contract.inboundShipmentId ||
     contract.inboundTransactionId ||
+    contract.inboundLabelUrl ||
     contract.outboundShipmentId ||
-    contract.outboundTransactionId
+    contract.outboundTransactionId ||
+    contract.outboundLabelUrl
   );
-  const labelCost = hasLabels
-    ? (contract.shippingFee || 0) + (contract.insuranceFee || 0)
-    : 0;
+  // Prefer the real purchased label cost. At READY_TO_SHIP only the inbound
+  // label exists (the return label is minted later), so the legacy roundtrip
+  // fee estimate would over-deduct.
+  const labelCost =
+    Number(contract.labelCostActual) > 0
+      ? Number(contract.labelCostActual)
+      : hasLabels
+        ? (contract.shippingFee || 0) + (contract.insuranceFee || 0)
+        : 0;
   const servicePrice = contract.price ?? contract.proposedPrice ?? 0;
   const taxFee = contract.taxFee || 0;
   const totalPaid =
@@ -126,7 +134,7 @@ export default function CancelContractModal({
         {isMemberPostPayment ? (
           <Box sx={{ mb: 1 }}>
             <Alert severity="warning" sx={{ mb: 2, borderRadius: 2 }}>
-              Contracts cannot be canceled by members once payment has been received and shipping labels are generated.
+              Contracts cannot be canceled by members once payment has been received and the inbound shipping label has been purchased.
             </Alert>
             <Typography variant="body2" color="text.secondary">
               If you are unable to fulfill this contract or need assistance, please contact Sneaker Society support.
@@ -175,7 +183,7 @@ export default function CancelContractModal({
                   {money(servicePrice + taxFee)} (refundable)
                 </Typography>
               </Box>
-              {hasLabels && labelCost > 0 && (
+              {labelCost > 0 && (
                 <Box
                   sx={{
                     display: "flex",

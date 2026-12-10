@@ -5,6 +5,8 @@ import {
   ChatBubbleOutline,
   SettingsOutlined,
   DirectionsRunOutlined,
+  GavelOutlined,
+  ReceiptLongOutlined,
   LogoutOutlined,
   HelpOutlineOutlined,
 } from "@mui/icons-material";
@@ -43,7 +45,9 @@ const Sidebar = ({
   // Layout is shared across sections — derive the section from the URL so
   // users never see member routes (every one 401s on role guards).
   const isUserSection = pathname.startsWith("/user");
-  const showLogout = pathname === "/member" || pathname.startsWith("/member/");
+  const isAdminSection = pathname.startsWith("/admin");
+  const showLogout =
+    pathname === "/member" || pathname.startsWith("/member/") || isAdminSection;
   const [, setReadVersion] = useState(0);
   const [logoutModalOpen, setLogoutModalOpen] = useState(false);
 
@@ -61,7 +65,7 @@ const Sidebar = ({
 
   // Poll chats periodically for members to keep unread badges fresh
   const { data: chatData } = useQuery(GET_SIDEBAR_CHATS, {
-    skip: isUserSection,
+    skip: isUserSection || isAdminSection,
     fetchPolicy: "cache-and-network",
     pollInterval: 15000,
   });
@@ -130,7 +134,12 @@ const Sidebar = ({
     return count + 1;
   }, 0);
 
-  const navItems = isUserSection ? (
+  const navItems = isAdminSection ? (
+    <>
+      <SidebarItem text="Disputes" icon={<GavelOutlined />} onClick={() => navigate("/admin/disputes")} />
+      <SidebarItem text="Contracts & P&L" icon={<ReceiptLongOutlined />} onClick={() => navigate("/admin/contracts")} />
+    </>
+  ) : isUserSection ? (
     <>
       <SidebarItem
         text="Dashboard"
@@ -169,7 +178,7 @@ const Sidebar = ({
     </>
   );
 
-  const settingsItem = (
+  const settingsItem = isAdminSection ? null : (
     <Box sx={{ padding: 2, borderTop: `1px solid ${colors.border}` }}>
       <SidebarItem
         text="Settings"
@@ -182,11 +191,19 @@ const Sidebar = ({
   );
 
   const logoutItem = showLogout ? (
-    <SidebarItem
-      text="Log out"
-      icon={<LogoutOutlined />}
-      onClick={handleOpenLogout}
-    />
+    <Box
+      sx={
+        isAdminSection
+          ? { padding: 2, borderTop: `1px solid ${colors.border}` }
+          : undefined
+      }
+    >
+      <SidebarItem
+        text="Log out"
+        icon={<LogoutOutlined />}
+        onClick={handleOpenLogout}
+      />
+    </Box>
   ) : null;
 
   const logoutModal = showLogout ? (
@@ -207,7 +224,13 @@ const Sidebar = ({
           cursor: "pointer",
         }}
         onClick={() =>
-          navigate(isUserSection ? "/user/dashboard" : "/member/dashboard")
+          navigate(
+            isAdminSection
+              ? "/admin/disputes"
+              : isUserSection
+                ? "/user/dashboard"
+                : "/member/dashboard",
+          )
         }
       />
     </Box>

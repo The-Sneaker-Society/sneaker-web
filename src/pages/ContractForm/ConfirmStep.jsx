@@ -29,6 +29,8 @@ const SECTION_LABELS = {
   backView: "Back View",
   inside: "Inside of Shoe",
   tongue: "Tongue",
+  sizeTag: "Size Tag",
+  boxLabel: "Box Label",
   box: "Box Condition",
   other: "Other Areas",
 };

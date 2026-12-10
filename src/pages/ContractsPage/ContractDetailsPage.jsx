@@ -21,6 +21,7 @@ import { GET_CONTRACT_BY_ID } from "../../context/graphql/getContractDetails";
 import StyledButton from "../../pages/HomePage/StyledButton";
 import ShippingInfoModal from "../../components/ShippingInfoModal";
 import ImagePreviewDialog from "../../components/ImagePreviewDialog";
+import ChangeOrdersSummaryCard from "../../components/ChangeOrdersSummaryCard";
 import { STATUS_UI_CONFIG } from "../../utils/statusConfig";
 
 const SECTION_LABELS = {
@@ -32,6 +33,8 @@ const SECTION_LABELS = {
   backView: "Back View",
   inside: "Inside of Shoe",
   tongue: "Tongue",
+  sizeTag: "Size Tag",
+  boxLabel: "Box Label",
   box: "Box Condition",
   other: "Other Areas",
 };
@@ -52,7 +55,7 @@ export const ContractDetailsPage = () => {
   const [isModalOpen, setModalOpen] = useState(false);
   const [previewUrl, setPreviewUrl] = useState(null);
 
-  const { loading, error, data } = useQuery(GET_CONTRACT_BY_ID, {
+  const { loading, error, data, refetch } = useQuery(GET_CONTRACT_BY_ID, {
     variables: { id },
     fetchPolicy: "cache-and-network",
   });
@@ -145,6 +148,13 @@ export const ContractDetailsPage = () => {
           </Typography>
         </Paper>
       )}
+
+      <ChangeOrdersSummaryCard
+        contract={contract}
+        role="member"
+        onPreview={setPreviewUrl}
+        onUpdated={refetch}
+      />
 
       <Paper variant="outlined" sx={{ p: 3, mb: 3 }}>
         <Grid2 container spacing={isMobile ? 3 : 6}>

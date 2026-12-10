@@ -16,6 +16,7 @@ const statusColors = {
   COMPLETED: 'success',
   CANCELED: 'default',
   UNDER_MANUAL_REVIEW: 'error',
+  AWAITING_RETURN_FOR_REFUND: 'warning',
   paid: 'success',
   unpaid: 'warning',
 };

@@ -108,6 +108,8 @@ const initialValues = {
       backView: [],
       inside: [],
       tongue: [],
+      sizeTag: [],
+      boxLabel: [],
       box: [],
       other: [],
     },
@@ -268,6 +270,7 @@ export const ContractForm = ({ isPreview = false, memberId: memberIdProp }) => {
   const [activeStep, setActiveStep] = useState(0);
   const [showIntro, setShowIntro] = useState(true);
   const [selectedServiceId, setSelectedServiceId] = useState(null);
+  const [photoGateError, setPhotoGateError] = useState(null);
   const [submitError, setSubmitError] = useState(null);
   const [submitted, setSubmitted] = useState(false);
   const { memberId: memberIdParam } = useParams();
@@ -306,18 +309,48 @@ export const ContractForm = ({ isPreview = false, memberId: memberIdProp }) => {
 
   const requireNotes = !hasMenu || selectedServiceId === "__custom";
   const shoeInfoSchema = buildShoeInfoSchema(requireNotes);
+  const imageUploadStepIndex = hasMenu ? 2 : 1;
+
+  const getHighValuePhotoError = (values) => {
+    if (Number(values?.declaredMarketValue || 0) < 300) return null;
+    const photos = values?.shoeDetails?.photos || {};
+    const hasSizeTag = Array.isArray(photos.sizeTag) && photos.sizeTag.length > 0;
+    const needsBoxLabel = Boolean(values?.boxIncluded);
+    const hasBoxLabel = Array.isArray(photos.boxLabel) && photos.boxLabel.length > 0;
+
+    if (!hasSizeTag && needsBoxLabel && !hasBoxLabel) {
+      return "High-value orders ($300+) require both a Size Tag photo and a Box Label photo before continuing.";
+    }
+    if (!hasSizeTag) {
+      return "High-value orders ($300+) require a clear Size Tag photo before continuing.";
+    }
+    if (needsBoxLabel && !hasBoxLabel) {
+      return "High-value orders ($300+) shipping with a box require a clear Box Label photo before continuing.";
+    }
+    return null;
+  };
 
   const validationSchemas = hasMenu
     ? [Yup.object().shape({}), shoeInfoSchema, Yup.object().shape({}), Yup.object().shape({})]
     : [shoeInfoSchema, Yup.object().shape({}), Yup.object().shape({})];
 
   const handleNext = (values, { setTouched, setSubmitting }) => {
+    if (activeStep === imageUploadStepIndex) {
+      const highValueErr = getHighValuePhotoError(values);
+      if (highValueErr) {
+        setPhotoGateError(highValueErr);
+        setSubmitting(false);
+        return;
+      }
+    }
+    setPhotoGateError(null);
     setTouched({});
     setSubmitting(false);
     setActiveStep((prevStep) => prevStep + 1);
   };
 
   const handleBack = () => {
+    setPhotoGateError(null);
     setActiveStep((prevStep) => prevStep - 1);
   };
 
@@ -417,6 +450,11 @@ export const ContractForm = ({ isPreview = false, memberId: memberIdProp }) => {
   }
 
   const handleSubmit = async (values) => {
+    const highValueErr = getHighValuePhotoError(values);
+    if (highValueErr) {
+      setSubmitError(highValueErr);
+      return;
+    }
     const {
       brand,
       model,
@@ -487,7 +525,13 @@ export const ContractForm = ({ isPreview = false, memberId: memberIdProp }) => {
         case 1:
           return <ShoeInfoStep formik={formik} showClientNotes={selectedServiceId === "__custom"} selectedItem={selectedItem} />;
         case 2:
-          return <ImageUploadStep formik={formik} />;
+          return (
+            <ImageUploadStep
+              formik={formik}
+              photoGateError={photoGateError}
+              onClearPhotoGateError={() => setPhotoGateError(null)}
+            />
+          );
         case 3:
           return <ConfirmationStep selectedItem={selectedItem} hasMenu={hasMenu} />;
         default:
@@ -498,7 +542,13 @@ export const ContractForm = ({ isPreview = false, memberId: memberIdProp }) => {
       case 0:
         return <ShoeInfoStep formik={formik} showClientNotes={true} selectedItem={null} />;
       case 1:
-        return <ImageUploadStep formik={formik} />;
+        return (
+          <ImageUploadStep
+            formik={formik}
+            photoGateError={photoGateError}
+            onClearPhotoGateError={() => setPhotoGateError(null)}
+          />
+        );
       case 2:
         return <ConfirmationStep selectedItem={null} hasMenu={false} />;
       default:

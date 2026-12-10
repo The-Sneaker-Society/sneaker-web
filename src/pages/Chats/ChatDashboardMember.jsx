@@ -5,8 +5,21 @@ import useChatDashboard from "./useChatDashboard";
 
 export const ChatDashboardMember = () => {
   const { member: currentUser, loading: userLoading } = useSneakerMember();
-  const { chatId, chat, loading, error, messages, isSending, isProposing, setIsSending, sendMessage, proposePrice } =
-    useChatDashboard("MEMBER");
+  const {
+    chatId,
+    chat,
+    loading,
+    error,
+    messages,
+    isSending,
+    isProposing,
+    isProposingChangeOrder,
+    setIsSending,
+    sendMessage,
+    proposePrice,
+    proposeChangeOrder,
+    cancelChangeOrder,
+  } = useChatDashboard("MEMBER");
 
   if (!chatId) {
     return (
@@ -37,12 +50,16 @@ export const ChatDashboardMember = () => {
       messages={messages}
       sendMessage={sendMessage}
       proposePrice={proposePrice}
+      proposeChangeOrder={proposeChangeOrder}
+      cancelChangeOrder={cancelChangeOrder}
       isSending={isSending}
       setIsSending={setIsSending}
       isProposing={isProposing}
+      isProposingChangeOrder={isProposingChangeOrder}
       currentUser={currentUser?.id}
       otherUserName={chat?.user?.email || "Chat"}
       contractId={chat?.contractId}
+      contract={chat?.contract}
       canPropose
     />
   );

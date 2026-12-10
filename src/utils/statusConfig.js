@@ -12,4 +12,5 @@ export const STATUS_UI_CONFIG = {
   COMPLETED: { label: "Completed", color: "#22C55E" },
   CANCELED: { label: "Canceled", color: "#6B7280" },
   UNDER_MANUAL_REVIEW: { label: "Under Review", color: "#EF4444" },
+  AWAITING_RETURN_FOR_REFUND: { label: "Awaiting Return for Refund", color: "#F59E0B" },
 };

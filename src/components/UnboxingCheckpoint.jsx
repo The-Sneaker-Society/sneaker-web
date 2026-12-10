@@ -8,10 +8,12 @@ import { useImageUploader } from "../hooks/useImageUploader";
 export const UNBOXING_MIN_PHOTOS = 3;
 export const UNBOXING_MAX_PHOTOS = 12;
 
-const SHOT_GUIDE = [
-  "1 · Sealed box as received, shipping label visible",
-  "2 · Box open, contents as found",
-  "3 · Shoes out, condition close-ups",
+const buildShotGuide = (boxIncluded) => [
+  "1 · Unopened box with shipping label clearly visible",
+  "2 · Shoes right out of the box",
+  boxIncluded
+    ? "3 · Size tag close-up (+ box label close-up)"
+    : "3 · Size tag close-up",
 ];
 
 /**
@@ -28,6 +30,10 @@ export default function UnboxingCheckpoint({ contract }) {
   const [doStartWork, { loading: starting }] = useMutation(START_WORK, { refetchQueries: refetch });
 
   if (!contract || contract.status !== "ARRIVED_AT_MEMBER") return null;
+
+  const isHighValue = Number(contract?.declaredMarketValue || 0) >= 300;
+  const boxIncluded = Boolean(contract?.boxIncluded);
+  const shotGuide = buildShotGuide(boxIncluded);
 
   const photos = contract.unboxingPhotos ?? [];
   const unlocked = photos.length >= UNBOXING_MIN_PHOTOS;
@@ -73,8 +79,21 @@ export default function UnboxingCheckpoint({ contract }) {
       <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
         Photograph the package exactly as it arrived before starting work.
       </Typography>
+      {isHighValue && (
+        <Alert severity="info" sx={{ mb: 1.5, borderRadius: 2 }}>
+          <strong>High-Value Order ($300+):</strong> Capture a sharp close-up of the{" "}
+          <strong>size tag</strong>
+          {boxIncluded ? (
+            <>
+              {" "}
+              and the <strong>box label</strong>
+            </>
+          ) : null}{" "}
+          to match the customer&apos;s intake photos and protect both parties.
+        </Alert>
+      )}
       <Box component="ol" sx={{ m: 0, pl: 2.5, mb: 2 }}>
-        {SHOT_GUIDE.map((tip) => (
+        {shotGuide.map((tip) => (
           <Typography key={tip} component="li" variant="body2" color="text.secondary">
             {tip}
           </Typography>
@@ -91,7 +110,7 @@ export default function UnboxingCheckpoint({ contract }) {
             <Card key={idx} sx={{ width: 120 }}>
               <CardMedia component="img" height="90" image={url} alt={`Unboxing ${idx + 1}`} sx={{ objectFit: "cover" }} />
               <Typography variant="caption" color="text.secondary" sx={{ display: "block", px: 1, py: 0.5 }}>
-                {idx < 3 ? SHOT_GUIDE[idx].split("·")[0].trim() + ` · Photo ${idx + 1}` : `Extra · Photo ${idx + 1}`}
+                {idx < 3 ? shotGuide[idx].split("·")[0].trim() + ` · Photo ${idx + 1}` : `Extra · Photo ${idx + 1}`}
               </Typography>
             </Card>
           ))}

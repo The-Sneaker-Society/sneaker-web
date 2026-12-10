@@ -550,12 +550,24 @@ const ReviewProtectPage = () => {
           <Typography variant="body1" sx={{ minWidth: 0 }}>Service</Typography>
           <Typography variant="h6" fontWeight={600} sx={{ whiteSpace: "nowrap" }}>{money(servicePrice)}</Typography>
         </Box>
-        <Box sx={{ display: "flex", justifyContent: "space-between", gap: 2, mb: 1 }}>
-          <Typography variant="body1" sx={{ minWidth: 0 }}>Shipping{selected ? ` (${selected.carrier} ${selected.service})` : ""}</Typography>
+        <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 2, mb: 1 }}>
+          <Box sx={{ minWidth: 0 }}>
+            <Typography variant="body1">Shipping{selected ? ` (${selected.carrier} ${selected.service})` : ""}</Typography>
+            <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
+              Non-refundable once labels are issued
+            </Typography>
+          </Box>
           <Typography variant="h6" fontWeight={600} sx={{ whiteSpace: "nowrap" }}>{money(customerShippingFee)}</Typography>
         </Box>
-        <Box sx={{ display: "flex", justifyContent: "space-between", gap: 2, mb: 1 }}>
-          <Typography variant="body1" sx={{ minWidth: 0 }}>Package Protection</Typography>
+        <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 2, mb: 1 }}>
+          <Box sx={{ minWidth: 0 }}>
+            <Typography variant="body1">Package Protection</Typography>
+            {!(declined && insuranceToggleable) && (
+              <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
+                Non-refundable once labels are issued
+              </Typography>
+            )}
+          </Box>
           <Typography variant="h6" fontWeight={600} sx={{ whiteSpace: "nowrap", color: (declined && insuranceToggleable) ? "text.secondary" : "text.primary" }}>
             {declined && insuranceToggleable
               ? "Declined"
@@ -587,6 +599,9 @@ const ReviewProtectPage = () => {
             {money(total)}
           </Typography>
         </Box>
+        <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 1.5, lineHeight: 1.4 }}>
+          Round-trip shipping labels and transit protection are non-refundable once issued, unless the restorer is at fault.
+        </Typography>
       </Paper>
 
       {checkoutError && (

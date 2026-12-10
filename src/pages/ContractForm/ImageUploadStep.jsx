@@ -7,13 +7,14 @@ import {
   IconButton,
   TextField,
   Alert,
+  Chip,
 } from "@mui/material";
 import { FiUpload, FiX, FiZoomIn } from "react-icons/fi";
 import { useFormikContext } from "formik";
 import ImagePreviewDialog from "../../components/ImagePreviewDialog";
 import { useImageUploader } from "../../hooks/useImageUploader";
 
-const ImageUploadStep = () => {
+const ImageUploadStep = ({ photoGateError = null, onClearPhotoGateError }) => {
   const { setFieldValue, values } = useFormikContext();
   const { upload, loading: uploading } = useImageUploader();
   const [loading, setLoading] = useState(false);
@@ -28,15 +29,32 @@ const ImageUploadStep = () => {
     backView: [],
     inside: [],
     tongue: [],
+    sizeTag: [],
+    boxLabel: [],
     box: [],
     other: [],
   });
 
   useEffect(() => {
     if (values.shoeDetails && values.shoeDetails.photos) {
-      setLocalImages(values.shoeDetails.photos);
+      setLocalImages((prev) => ({
+        ...prev,
+        ...values.shoeDetails.photos,
+      }));
     }
   }, [values.shoeDetails]);
+
+  const isHighValue = Number(values.declaredMarketValue) >= 300;
+  const hasSizeTag = (localImages.sizeTag?.length || 0) > 0;
+  const hasBoxLabel = (localImages.boxLabel?.length || 0) > 0;
+  const missingSizeTag = isHighValue && !hasSizeTag;
+  const missingBoxLabel = isHighValue && Boolean(values.boxIncluded) && !hasBoxLabel;
+
+  useEffect(() => {
+    if (photoGateError && !missingSizeTag && !missingBoxLabel && onClearPhotoGateError) {
+      onClearPhotoGateError();
+    }
+  }, [photoGateError, missingSizeTag, missingBoxLabel, onClearPhotoGateError]);
 
   const handleSingleImageUpload = useCallback(
     async (section, files) => {
@@ -165,16 +183,31 @@ const ImageUploadStep = () => {
   };
 
   const renderSingleImageSection = useCallback(
-    (title, section) => {
+    (title, section, options = {}) => {
+      const { requiredForHighValue = false, hasError = false } = options;
       const photo = localImages[section]?.[0];
       return (
         <Grid item xs={12} sm={6} md={4} key={section}>
-          <Typography sx={sectionTitleSx}>{title}</Typography>
+          <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, flexWrap: "wrap", mb: 1 }}>
+            <Typography sx={{ ...sectionTitleSx, mb: 0 }}>{title}</Typography>
+            {requiredForHighValue && (
+              <Chip
+                label="Required for $300+"
+                size="small"
+                color={hasError && !photo ? "error" : "warning"}
+                variant={photo ? "outlined" : "filled"}
+                sx={{ height: 20, fontSize: "0.66rem", fontWeight: 700 }}
+              />
+            )}
+          </Box>
           {!photo && (
             <Box
               component="label"
               htmlFor={`upload-${section}`}
-              sx={uploadBoxSx}
+              sx={{
+                ...uploadBoxSx,
+                ...(hasError ? { borderColor: "error.main", bgcolor: "rgba(239, 68, 68, 0.04)" } : {}),
+              }}
             >
               <input
                 type="file"
@@ -314,12 +347,39 @@ const ImageUploadStep = () => {
           <CircularProgress />
         </Box>
       )}
+      {isHighValue && (
+        <Alert severity="info" sx={{ mb: 2.5, borderRadius: 2 }}>
+          <strong>High-Value Verification ($300+):</strong> Orders with a declared value of $300 or
+          more require a clear <strong>Size Tag</strong> photo
+          {values.boxIncluded ? (
+            <>
+              {" "}
+              and a clear <strong>Box Label</strong> photo
+            </>
+          ) : null}{" "}
+          for chain-of-custody verification.
+        </Alert>
+      )}
+      {photoGateError && (missingSizeTag || missingBoxLabel) && (
+        <Alert severity="error" sx={{ mb: 2.5, borderRadius: 2 }}>
+          {photoGateError}
+        </Alert>
+      )}
       {uploadError && (
         <Alert severity="error" sx={{ mb: 2, borderRadius: 2 }} onClose={() => setUploadError(null)}>
           {uploadError}
         </Alert>
       )}
       <Grid container spacing={2.5}>
+        {renderSingleImageSection("Size Tag", "sizeTag", {
+          requiredForHighValue: isHighValue,
+          hasError: Boolean(photoGateError && missingSizeTag),
+        })}
+        {values.boxIncluded &&
+          renderSingleImageSection("Box Label", "boxLabel", {
+            requiredForHighValue: isHighValue,
+            hasError: Boolean(photoGateError && missingBoxLabel),
+          })}
         {renderSingleImageSection("Left Side", "leftSide")}
         {renderSingleImageSection("Right Side", "rightSide")}
         {renderSingleImageSection("Top View", "topView")}

@@ -1,90 +1,91 @@
-import { Button, Stack, Box, Alert, CircularProgress } from "@mui/material";
 import React, { useEffect, useState } from "react";
-import Logo from "../../assets/ss-logo.svg";
-import GoogleIcon from "@mui/icons-material/Google";
+import { useClerk, useUser } from "@clerk/clerk-react";
+import { useSearchParams } from "react-router-dom";
+import {
+  ROLE_MISSING_ERROR,
+  RoleAuthCardContent,
+} from "../../components/RoleAuthShell";
 
-import { useNavigate } from "react-router-dom";
-import { SignedOut, useClerk, useUser } from "@clerk/clerk-react";
+const LOGIN_COPY = {
+  client: {
+    badgeLabel: "FOR CLIENTS",
+    heading: "Sign in to your client account",
+    subtitle:
+      "Access your service inquiries, message sneaker-service professionals, and track your active orders.",
+    signUpUrl: "/user/signup",
+    footerLines: [
+      {
+        prompt: "Are you a sneaker-service professional?",
+        linkLabel: "Sign in to your business profile",
+        linkTo: "/login?role=business",
+      },
+      {
+        prompt: "Don't have an account?",
+        linkLabel: "Create a client account",
+        linkTo: "/user/signup",
+      },
+    ],
+  },
+  business: {
+    badgeLabel: "FOR BUSINESSES",
+    heading: "Sign in to your business profile",
+    subtitle:
+      "Manage your sneaker-service business, organize client work, and connect with the community.",
+    signUpUrl: "/member/signup",
+    footerLines: [
+      {
+        prompt: "Don't have an account?",
+        linkLabel: "Create a business profile",
+        linkTo: "/member/signup",
+      },
+    ],
+  },
+};
 
 export default function LoginPage() {
-  const navigate = useNavigate();
   const [error, setError] = useState("");
+  const [searchParams] = useSearchParams();
   const { isSignedIn, isLoaded, user } = useUser();
   const { openSignIn } = useClerk();
+
+  const activeRole =
+    searchParams.get("role") === "business" ? "business" : "client";
+  const copy = LOGIN_COPY[activeRole];
+
+  const userRole = user?.publicMetadata?.role || user?.unsafeMetadata?.role;
 
   useEffect(() => {
     if (!isLoaded || !isSignedIn) return;
 
-    const role = user?.publicMetadata?.role || user?.unsafeMetadata?.role;
-    if (role) {
-      navigate("/dashboard");
-    } else {
-      setError(
-        "No account found for this email. Please sign up from the home page instead."
-      );
+    if (!userRole) {
+      setError(ROLE_MISSING_ERROR);
     }
-  }, [isSignedIn, isLoaded, user, navigate]);
+  }, [isSignedIn, isLoaded, userRole]);
 
   const handleLogin = async () => {
     try {
       setError("");
       await openSignIn({
         strategy: "oauth_google",
+        forceRedirectUrl: "/dashboard",
+        signUpUrl: copy.signUpUrl,
       });
     } catch (err) {
-      setError(err.message);
+      setError(
+        err?.message || "Unable to sign in with Google. Please try again."
+      );
     }
   };
 
-  if (!isLoaded) return <CircularProgress />;
-
   return (
-    <Box
-      sx={{
-        display: "flex",
-        justifyContent: "center",
-        alignItems: "center",
-        height: "100vh",
-        bgcolor: "black",
-        padding: "20px",
-      }}
-    >
-      <Stack
-        alignItems="center"
-        spacing={2}
-        sx={{ width: "100%", maxWidth: "360px", px: 2 }}
-      >
-        <Box
-          component="img"
-          src={Logo}
-          alt="Logo"
-          sx={{
-            width: "80%",
-            maxWidth: "300px",
-            height: "auto",
-            my: 4,
-            "@media (min-width:600px)": {
-              maxWidth: "80%",
-            },
-          }}
-        />
-        <SignedOut>
-          <Button
-            variant="contained"
-            aria-label="Sign In With Google"
-            startIcon={<GoogleIcon />}
-            sx={{ mt: 2, color: "black", backgroundColor: "gold" }}
-            onClick={handleLogin}
-          >
-            Sign In
-          </Button>
-        </SignedOut>
-        {error && (
-          <Alert severity="error" color="error">
-            {error}
-          </Alert>
-        )}
-      </Stack>
-    </Box>
+    <RoleAuthCardContent
+      role={activeRole}
+      badgeLabel={copy.badgeLabel}
+      heading={copy.heading}
+      subtitle={copy.subtitle}
+      onGoogleAction={handleLogin}
+      error={error}
+      footerLines={copy.footerLines}
+    />
   );
 }

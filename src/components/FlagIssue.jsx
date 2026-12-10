@@ -28,7 +28,9 @@ export const FLAGGABLE_STATUSES = [
 ];
 
 export const isFrozen = (contract) =>
-  contract?.status === "UNDER_MANUAL_REVIEW" || contract?.payoutStatus === "frozen";
+  contract?.status === "UNDER_MANUAL_REVIEW" ||
+  contract?.status === "AWAITING_RETURN_FOR_REFUND" ||
+  contract?.payoutStatus === "frozen";
 
 /** Freeze banner copy differs by role; visibility is identical. */
 export function FreezeBanner({ role = "client" }) {

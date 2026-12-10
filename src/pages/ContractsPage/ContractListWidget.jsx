@@ -39,7 +39,8 @@ const STATUS_CONFIG = {
   DELIVERED_TO_USER:   { label: "Delivered",           icon: FiCheckCircle, colorKey: "completed"  },
   COMPLETED:           { label: "Completed",           icon: FiCheckCircle, colorKey: "completed"  },
   CANCELED:            { label: "Canceled",            icon: FiClock,       colorKey: "notStarted" },
-  UNDER_MANUAL_REVIEW: { label: "Under Review",        icon: FiClock,       colorKey: "error"      },
+  UNDER_MANUAL_REVIEW:        { label: "Under Review",          icon: FiClock,       colorKey: "error"      },
+  AWAITING_RETURN_FOR_REFUND: { label: "Awaiting Return",       icon: FiInbox,       colorKey: "pending"    },
 };
 
 const STATUS_BUCKETS = [

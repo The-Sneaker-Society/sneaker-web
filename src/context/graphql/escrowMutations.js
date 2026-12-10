@@ -51,3 +51,17 @@ export const UPLOAD_RETURN_PACKAGING_PHOTOS = gql`
     uploadReturnPackagingPhotos(contractId: $contractId, keys: $keys)
   }
 `;
+
+export const RETRY_OUTBOUND_LABEL = gql`
+  mutation RetryOutboundLabel($contractId: ID!) {
+    retryOutboundLabel(contractId: $contractId)
+  }
+`;
+
+export {
+  CHANGE_ORDER_FIELDS,
+  PROPOSE_CHANGE_ORDER,
+  DECLINE_CHANGE_ORDER,
+  CANCEL_CHANGE_ORDER,
+} from "./changeOrderMutations";
+
