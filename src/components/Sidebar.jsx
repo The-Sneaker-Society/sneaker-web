@@ -4,6 +4,7 @@ import {
   GroupsOutlined,
   ChatBubbleOutline,
   SettingsOutlined,
+  DashboardOutlined,
   DirectionsRunOutlined,
   GavelOutlined,
   ReceiptLongOutlined,
@@ -143,12 +144,12 @@ const Sidebar = ({
     <>
       <SidebarItem
         text="Dashboard"
-        icon={<DirectionsRunOutlined />}
+        icon={<DashboardOutlined />}
         onClick={() => navigate("/user/dashboard")}
       />
       <SidebarItem
         text="My Society"
-        icon={<DirectionsRunOutlined />}
+        icon={<GroupsOutlined />}
         onClick={() => navigate("/mysociety")}
       />
     </>
